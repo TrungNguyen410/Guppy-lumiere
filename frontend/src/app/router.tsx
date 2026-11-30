@@ -11,7 +11,9 @@ import { ThanhToan } from '@/pages/ThanhToan'
 import { TraCuuDon } from '@/pages/TraCuuDon'
 import { TrangChu } from '@/pages/TrangChu'
 import { LayoutQuanTri } from '@/pages/admin/LayoutQuanTri'
+import { ChiTietDonQuanTri } from '@/pages/admin/ChiTietDonQuanTri'
 import { QuanLyDon } from '@/pages/admin/QuanLyDon'
+import { QuanLyKhachHang } from '@/pages/admin/QuanLyKhachHang'
 import { QuanLyKhuyenMai } from '@/pages/admin/QuanLyKhuyenMai'
 import { QuanLyLoCa } from '@/pages/admin/QuanLyLoCa'
 import { QuanLySanPham } from '@/pages/admin/QuanLySanPham'
@@ -94,6 +96,8 @@ export const router = createBrowserRouter([
     children: [
       { index: true, element: <TongQuan /> },
       { path: 'don-hang', element: <QuanLyDon /> },
+      { path: 'don-hang/:maDon', element: <ChiTietDonQuanTri /> },
+      { path: 'khach-hang', element: <QuanLyKhachHang /> },
       { path: 'lo-ca', element: <QuanLyLoCa /> },
       { path: 'san-pham', element: <QuanLySanPham /> },
       { path: 'khuyen-mai', element: <QuanLyKhuyenMai /> },

@@ -2,8 +2,8 @@ package com.guppyshop.ordering.infrastructure.persistence;
 
 import com.guppyshop.common.domain.PhanTrang;
 import com.guppyshop.common.domain.Trang;
+import com.guppyshop.ordering.domain.model.BoLocDonHang;
 import com.guppyshop.ordering.domain.model.DonHang;
-import com.guppyshop.ordering.domain.model.TrangThaiDon;
 import com.guppyshop.ordering.domain.repository.DonHangRepository;
 import java.util.Collection;
 import java.util.List;
@@ -56,8 +56,13 @@ class DonHangRepositoryAdapter implements DonHangRepository {
     }
 
     @Override
-    public Trang<DonHang> timChoNhanVien(TrangThaiDon trangThai, String tuKhoa, PhanTrang phanTrang) {
-        return sangTrang(jpa.timChoNhanVien(trangThai, sangMauLike(tuKhoa), moiNhat(phanTrang)));
+    public Trang<DonHang> timChoNhanVien(BoLocDonHang boLoc, PhanTrang phanTrang) {
+        return sangTrang(jpa.timChoNhanVien(boLoc.trangThai(), sangMauLike(boLoc.tuKhoa()), boLoc.khachHangId(),
+                boLoc.loaiKhach() == BoLocDonHang.LoaiKhach.VANG_LAI, boLoc.loaiKhach() == BoLocDonHang.LoaiKhach.THANH_VIEN,
+                boLoc.thanhPho(),
+                boLoc.tuNgay() == null ? null : boLoc.tuNgay().atStartOfDay(),
+                boLoc.denNgay() == null ? null : boLoc.denNgay().plusDays(1).atStartOfDay(),
+                moiNhat(phanTrang)));
     }
 
     @Override

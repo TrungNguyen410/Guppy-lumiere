@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Bell, ClipboardList, Fish, Layers, LayoutDashboard, LogOut, Search, Store, Tag, Users } from 'lucide-react'
+import { Bell, ClipboardList, Contact, Fish, Layers, LayoutDashboard, LogOut, Search, Store, Tag, Users } from 'lucide-react'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Navigate, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { layDonChoNhanVien } from '@/entities/don-hang/api'
@@ -17,7 +17,8 @@ const MENU = [
   { den: DUONG_DAN.quanTriLo, nhan: 'Lô cá nuôi', icon: Layers, chiAdmin: false, chinhXac: false },
   { den: DUONG_DAN.quanTriSanPham, nhan: 'Sản phẩm', icon: Fish, chiAdmin: true, chinhXac: false },
   { den: DUONG_DAN.quanTriKhuyenMai, nhan: 'Khuyến mãi', icon: Tag, chiAdmin: true, chinhXac: false },
-  { den: DUONG_DAN.quanTriTaiKhoan, nhan: 'Tài khoản', icon: Users, chiAdmin: true, chinhXac: false },
+  { den: DUONG_DAN.quanTriKhachHang, nhan: 'Khách hàng', icon: Contact, chiAdmin: true, chinhXac: false },
+  { den: DUONG_DAN.quanTriTaiKhoan, nhan: 'Nhân viên', icon: Users, chiAdmin: true, chinhXac: false },
 ]
 
 /** Bố cục quản trị. Vai trò lấy từ JWT, backend vẫn kiểm tra quyền ở mọi API. */

@@ -38,6 +38,7 @@ export interface DonHang {
   id: number
   maDon: string
   khachVangLai: boolean
+  khachHangId: number | null
   hoTenNhan: string
   sdtNhan: string
   diaChiNhan: string
@@ -73,6 +74,22 @@ export interface KetQuaApMa {
   tienGiam: number
   phiGiao: number
 }
+
+export type LoaiKhach = 'VANG_LAI' | 'THANH_VIEN'
+
+/** Khớp BoLocDonHangRequest của backend; trường bỏ trống là không lọc. */
+export interface BoLocDonHang {
+  trangThai?: TrangThaiDon
+  tuKhoa?: string
+  khachHangId?: number
+  loaiKhach?: LoaiKhach
+  thanhPho?: string
+  tuNgay?: string
+  denNgay?: string
+}
+
+/** Lý do hủy hay gặp với cá sống, để nhân viên chọn nhanh. */
+export const LY_DO_HUY_MAU = ['Khách yêu cầu hủy', 'Hết cá đúng loại khách đặt', 'Không liên lạc được người nhận', 'Thời tiết xấu, không giao cá sống được']
 
 export type HinhThucBaoHanh = 'DOI_CA' | 'HOAN_TIEN' | 'TU_CHOI'
 

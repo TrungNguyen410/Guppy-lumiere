@@ -1,9 +1,12 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowRight, Landmark, MapPin, Phone, ShieldCheck, UserRound, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { HUY_DUOC_O, LUONG_TRANG_THAI, THONG_TIN_THANH_TOAN, THONG_TIN_TRANG_THAI, TEN_HINH_THUC_BAO_HANH, type DonHang, type HinhThucBaoHanh, type TrangThaiDon, type XuLyBaoHanh, type YeuCauBaoHanh } from '@/entities/don-hang/model'
 import { tenNganLuaChon } from '@/entities/san-pham/model'
 import { useDuyetDon } from '@/features/duyet-don/useDuyetDon'
+import { ModalHuyDon } from '@/features/huy-don/ModalHuyDon'
+import { DUONG_DAN } from '@/shared/lib/duongDan'
 import { formatNgayGio } from '@/shared/lib/formatNgay'
 import { formatTien } from '@/shared/lib/formatTien'
 import { Badge } from '@/shared/ui/Badge'
@@ -74,6 +77,7 @@ function ModalXuLyBaoHanh({ yeuCau, khiDong, khiLuu, dangLuu, loi }: { yeuCau: Y
 export function BangDonHang({ tuKhoa }: { tuKhoa: string }) {
   const { danhSach, baoHanh, chuyen, nhanTien, xuLy } = useDuyetDon(tuKhoa)
   const [dangXuLy, setDangXuLy] = useState<YeuCauBaoHanh | null>(null)
+  const [dangHuy, setDangHuy] = useState<DonHang | null>(null)
 
   if (danhSach.isPending) return <DangTai />
   if (danhSach.isError) return <BaoLoi loi={danhSach.error} thuLai={() => danhSach.refetch()} />
@@ -84,7 +88,7 @@ export function BangDonHang({ tuKhoa }: { tuKhoa: string }) {
   return (
     <>
       <div className="mb-3 empty:hidden">
-        <LoiThaoTac loi={chuyen.error ?? nhanTien.error} />
+        <LoiThaoTac loi={dangHuy ? nhanTien.error : (chuyen.error ?? nhanTien.error)} />
       </div>
       <div className="flex gap-4 overflow-x-auto pb-4">
         {CAC_COT.map((cot) => {
@@ -118,7 +122,9 @@ export function BangDonHang({ tuKhoa }: { tuKhoa: string }) {
                         style={{ borderTop: `2px solid ${thongTin.mau}` }}
                       >
                         <div className="flex items-center justify-between">
-                          <span className="font-mono text-xs text-slate-300">{don.maDon}</span>
+                          <Link to={DUONG_DAN.quanTriChiTietDon(don.maDon)} className="font-mono text-xs text-slate-300 hover:text-aqua hover:underline">
+                            {don.maDon}
+                          </Link>
                           {don.khachVangLai ? <Badge mau="xam">Vãng lai</Badge> : <Badge mau="orchid">Thành viên</Badge>}
                         </div>
                         <p className="mt-2 flex items-center gap-1.5 text-sm font-medium">
@@ -163,7 +169,7 @@ export function BangDonHang({ tuKhoa }: { tuKhoa: string }) {
                               </Button>
                             )}
                             {huyDuoc && (
-                              <Button kieu="nguyHiem" coNut="nho" aria-label={`Hủy đơn ${don.maDon}`} title="Hủy đơn" disabled={dangThaoTac} onClick={() => chuyen.mutate({ id: don.id, trangThai: 'DA_HUY' })}>
+                              <Button kieu="nguyHiem" coNut="nho" aria-label={`Hủy đơn ${don.maDon}`} title="Hủy đơn" disabled={dangThaoTac} onClick={() => setDangHuy(don)}>
                                 <X className="h-3 w-3" />
                               </Button>
                             )}
@@ -183,6 +189,18 @@ export function BangDonHang({ tuKhoa }: { tuKhoa: string }) {
           )
         })}
       </div>
+      <ModalHuyDon
+        don={dangHuy}
+        dangHuy={chuyen.isPending}
+        loi={dangHuy ? chuyen.error : null}
+        khiDong={() => {
+          setDangHuy(null)
+          chuyen.reset()
+        }}
+        khiHuy={(lyDo) => {
+          if (dangHuy) chuyen.mutate({ id: dangHuy.id, trangThai: 'DA_HUY', ghiChu: lyDo }, { onSuccess: () => setDangHuy(null) })
+        }}
+      />
       <ModalXuLyBaoHanh
         yeuCau={dangXuLy}
         khiDong={() => {

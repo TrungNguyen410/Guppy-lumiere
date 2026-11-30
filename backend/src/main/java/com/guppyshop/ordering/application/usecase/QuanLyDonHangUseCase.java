@@ -7,6 +7,7 @@ import com.guppyshop.common.exception.NotFoundException;
 import com.guppyshop.ordering.application.dto.DonHangDtos.ChuyenTrangThaiCommand;
 import com.guppyshop.ordering.application.dto.DonHangDtos.DonHangDto;
 import com.guppyshop.ordering.application.mapper.DonHangMapper;
+import com.guppyshop.ordering.domain.model.BoLocDonHang;
 import com.guppyshop.ordering.domain.model.DonHang;
 import com.guppyshop.ordering.domain.model.TrangThaiDon;
 import com.guppyshop.ordering.domain.repository.DonHangRepository;
@@ -44,7 +45,7 @@ public class QuanLyDonHangUseCase {
         DonHang don = donHangRepository.timTheoMaDon(chuanHoaMa(maDon))
                 .filter(d -> d.khopSoDienThoai(soDienThoai))
                 .orElseThrow(() -> new NotFoundException(KHONG_TIM_THAY));
-        return sangDto(don);
+        return sangDto(don).anKhachHangId();
     }
 
     public DonHangDto khachHuy(String maDon, String soDienThoai) {
@@ -52,13 +53,17 @@ public class QuanLyDonHangUseCase {
                 .filter(d -> d.khopSoDienThoai(soDienThoai))
                 .orElseThrow(() -> new NotFoundException(KHONG_TIM_THAY));
         don.khachHuy();
-        return luuVaPhatSuKien(don);
+        return luuVaPhatSuKien(don).anKhachHangId();
     }
 
     /** Vào bảo hành phải qua yêu cầu của khách để kiểm tra chủ đơn và hạn 24h. */
     public DonHangDto nhanVienChuyenTrangThai(Long id, ChuyenTrangThaiCommand lenh) {
         if (lenh.trangThai() == TrangThaiDon.BAO_HANH) {
             throw new BusinessException("Đơn chỉ vào bảo hành khi khách gửi yêu cầu");
+        }
+        // Đơn bị hủy phía cửa hàng phải có lý do để khách tra cứu được và để đối soát về sau
+        if (lenh.trangThai() == TrangThaiDon.DA_HUY && (lenh.ghiChu() == null || lenh.ghiChu().isBlank())) {
+            throw new BusinessException("Vui lòng nhập lý do hủy đơn");
         }
         DonHang don = donHangRepository.khoaTheoId(id)
                 .orElseThrow(() -> new NotFoundException("Đơn hàng không tồn tại"));
@@ -71,8 +76,14 @@ public class QuanLyDonHangUseCase {
     }
 
     @Transactional(readOnly = true)
-    public Trang<DonHangDto> danhSachChoNhanVien(TrangThaiDon trangThai, String tuKhoa, PhanTrang phanTrang) {
-        return sangTrangDto(donHangRepository.timChoNhanVien(trangThai, tuKhoa, phanTrang));
+    public Trang<DonHangDto> danhSachChoNhanVien(BoLocDonHang boLoc, PhanTrang phanTrang) {
+        return sangTrangDto(donHangRepository.timChoNhanVien(boLoc, phanTrang));
+    }
+
+    @Transactional(readOnly = true)
+    public DonHangDto chiTietChoNhanVien(String maDon) {
+        return sangDto(donHangRepository.timTheoMaDon(chuanHoaMa(maDon))
+                .orElseThrow(() -> new NotFoundException("Đơn hàng không tồn tại")));
     }
 
     @Transactional(readOnly = true)

@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom'
+import { DUONG_DAN } from '@/shared/lib/duongDan'
 import { useQuery } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
 import { Fish, ShoppingCart, Skull, TrendingUp } from 'lucide-react'
@@ -151,7 +153,7 @@ export function TongQuan() {
             dong={tk.donMoiNhat}
             khoaDong={(d) => d.maDon}
             cot={[
-              { tieuDe: 'Mã đơn', hienThi: (d) => <span className="font-mono text-xs">{d.maDon}</span> },
+              { tieuDe: 'Mã đơn', hienThi: (d) => <Link to={DUONG_DAN.quanTriChiTietDon(d.maDon)} className="font-mono text-xs text-aqua hover:underline">{d.maDon}</Link> },
               {
                 tieuDe: 'Khách',
                 hienThi: (d) => (

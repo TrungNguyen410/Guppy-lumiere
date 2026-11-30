@@ -45,6 +45,10 @@ Dừng dự án: `docker compose down`. Xóa cả dữ liệu để về dữ li
 
 Trang quản trị nằm ở http://localhost:3000/quan-tri.
 
+- **Đơn hàng** (nhân viên và admin): bảng xử lý theo cột trạng thái, hoặc danh sách lọc theo trạng thái, loại khách, thành phố, ngày đặt. Bấm mã đơn để xem chi tiết. Hủy đơn bắt buộc ghi lý do; khách tra cứu đơn thấy lý do này. Chỉ admin xuất được CSV (tối đa 5000 đơn mỗi lần).
+- **Khách hàng** (chỉ admin): tìm theo tên, email, SĐT; xem số đơn, chi tiêu, sổ địa chỉ, đơn gần đây. Khóa tài khoản phải ghi lý do và có hiệu lực ngay.
+- **Nhân viên** (chỉ admin): tạo, sửa, khóa tài khoản nhân viên.
+
 Tra cứu đơn mẫu: `GP24110931` / `0901234567`, `GP24110927` / `0912345678`, `GP24110899` / `0944777999`.
 
 Mã giảm giá mẫu: `GUPPY10`, `KHAITRUONG20` dùng được; `HETHAN15` đã hết hạn; `TAMDUNG5` đang tắt. Cổng thanh toán là giả lập, không nhận tiền thật.

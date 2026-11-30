@@ -11,6 +11,8 @@ export const DUONG_DAN = {
   taiKhoan: '/tai-khoan',
   quanTri: '/quan-tri',
   quanTriDon: '/quan-tri/don-hang',
+  quanTriChiTietDon: (maDon: string) => `/quan-tri/don-hang/${encodeURIComponent(maDon)}`,
+  quanTriKhachHang: '/quan-tri/khach-hang',
   quanTriLo: '/quan-tri/lo-ca',
   quanTriSanPham: '/quan-tri/san-pham',
   quanTriKhuyenMai: '/quan-tri/khuyen-mai',

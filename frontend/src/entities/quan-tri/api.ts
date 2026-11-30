@@ -158,3 +158,53 @@ export async function suaNhanVien(id: number, duLieu: { hoTen: string; soDienTho
 export async function xoaNhanVien(id: number): Promise<void> {
   await axiosClient.delete(`/admin/nhan-vien/${id}`)
 }
+
+/** Khớp KhachHangQuanTriDto của backend. */
+export interface KhachHangQuanTri {
+  id: number
+  hoTen: string
+  email: string
+  soDienThoai: string | null
+  kichHoat: boolean
+  lyDoKhoa: string | null
+  ngayDangKy: string
+  soDon: number
+  soDonHoanTat: number
+  soDonHuy: number
+  tongChiTieu: number
+  lanMuaCuoi: string | null
+}
+
+export interface DiaChiKhach {
+  id: number
+  hoTenNhan: string
+  soDienThoai: string
+  diaChi: string
+  thanhPho: string
+  macDinh: boolean
+}
+
+export interface KhachHangChiTiet {
+  thongTin: KhachHangQuanTri
+  soDiaChi: DiaChiKhach[]
+}
+
+export async function layKhachHang(thamSo: { tuKhoa?: string; kichHoat?: boolean; trang?: number; kichThuoc?: number }): Promise<PageResponse<KhachHangQuanTri>> {
+  const { data } = await axiosClient.get<ApiResponse<PageResponse<KhachHangQuanTri>>>('/admin/khach-hang', { params: thamSo })
+  return data.duLieu
+}
+
+export async function layChiTietKhachHang(id: number): Promise<KhachHangChiTiet> {
+  const { data } = await axiosClient.get<ApiResponse<KhachHangChiTiet>>(`/admin/khach-hang/${id}`)
+  return data.duLieu
+}
+
+export async function khoaKhachHang(id: number, lyDo: string): Promise<KhachHangQuanTri> {
+  const { data } = await axiosClient.put<ApiResponse<KhachHangQuanTri>>(`/admin/khach-hang/${id}/khoa`, { lyDo })
+  return data.duLieu
+}
+
+export async function moKhoaKhachHang(id: number): Promise<KhachHangQuanTri> {
+  const { data } = await axiosClient.put<ApiResponse<KhachHangQuanTri>>(`/admin/khach-hang/${id}/mo-khoa`)
+  return data.duLieu
+}

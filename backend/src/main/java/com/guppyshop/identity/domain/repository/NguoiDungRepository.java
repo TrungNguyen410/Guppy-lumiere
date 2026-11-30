@@ -1,5 +1,8 @@
 package com.guppyshop.identity.domain.repository;
 
+import com.guppyshop.common.domain.PhanTrang;
+import com.guppyshop.common.domain.Trang;
+import com.guppyshop.identity.domain.model.KhachHang;
 import com.guppyshop.identity.domain.model.NguoiDung;
 import com.guppyshop.identity.domain.model.NhanVien;
 import java.util.List;
@@ -27,6 +30,11 @@ public interface NguoiDungRepository {
     List<NhanVien> timTatCaNhanVien();
 
     Optional<NhanVien> timNhanVienTheoId(Long id);
+
+    /** Tìm theo họ tên, email hoặc SĐT; kichHoat null là lấy cả tài khoản đang hoạt động và đã khóa. Mới đăng ký trước. */
+    Trang<KhachHang> timKhachHang(String tuKhoa, Boolean kichHoat, PhanTrang phanTrang);
+
+    Optional<KhachHang> timKhachHangTheoId(Long id);
 
     <S extends NguoiDung> S save(S nguoiDung);
 

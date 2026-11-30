@@ -1,6 +1,6 @@
 import { axiosClient } from '@/shared/api/axiosClient'
 import type { ApiResponse, PageResponse } from '@/shared/types/ApiResponse'
-import type { DatHang, DonHang, KetQuaApMa, TrangThaiDon, ThanhToan, XuLyBaoHanh, YeuCauBaoHanh } from './model'
+import type { BoLocDonHang, DatHang, DonHang, KetQuaApMa, TrangThaiDon, ThanhToan, XuLyBaoHanh, YeuCauBaoHanh } from './model'
 
 export async function datHang(duLieu: DatHang): Promise<DonHang> {
   const { data } = await axiosClient.post<ApiResponse<DonHang>>('/don-hang', duLieu)
@@ -22,14 +22,32 @@ export async function kiemTraMaGiamGia(ma: string, tamTinh: number): Promise<Ket
   return data.duLieu
 }
 
-export async function layDonChoNhanVien(thamSo: { trangThai?: TrangThaiDon; tuKhoa?: string; kichThuoc?: number }): Promise<PageResponse<DonHang>> {
+export async function layDonChoNhanVien(thamSo: BoLocDonHang & { trang?: number; kichThuoc?: number }): Promise<PageResponse<DonHang>> {
   const { data } = await axiosClient.get<ApiResponse<PageResponse<DonHang>>>('/nv/don-hang', { params: thamSo })
   return data.duLieu
 }
 
-export async function chuyenTrangThaiDon(id: number, trangThai: TrangThaiDon): Promise<DonHang> {
-  const { data } = await axiosClient.put<ApiResponse<DonHang>>(`/nv/don-hang/${id}/trang-thai`, { trangThai })
+export async function layChiTietDonNhanVien(maDon: string): Promise<DonHang> {
+  const { data } = await axiosClient.get<ApiResponse<DonHang>>(`/nv/don-hang/ma/${encodeURIComponent(maDon)}`)
   return data.duLieu
+}
+
+/** Hủy đơn phải kèm ghiChu là lý do, backend từ chối nếu thiếu. */
+export async function chuyenTrangThaiDon(id: number, trangThai: TrangThaiDon, ghiChu?: string): Promise<DonHang> {
+  const { data } = await axiosClient.put<ApiResponse<DonHang>>(`/nv/don-hang/${id}/trang-thai`, { trangThai, ghiChu })
+  return data.duLieu
+}
+
+/** Tải CSV theo bộ lọc hiện tại; trình duyệt lưu tệp bằng liên kết tạm. */
+export async function xuatDonCsv(boLoc: BoLocDonHang): Promise<void> {
+  const phanHoi = await axiosClient.get<Blob>('/admin/don-hang/xuat-csv', { params: boLoc, responseType: 'blob' })
+  const tenTep = /filename="?([^";]+)"?/.exec(String(phanHoi.headers['content-disposition'] ?? ''))?.[1] ?? 'don-hang.csv'
+  const duongDan = URL.createObjectURL(phanHoi.data)
+  const lienKet = document.createElement('a')
+  lienKet.href = duongDan
+  lienKet.download = tenTep
+  lienKet.click()
+  URL.revokeObjectURL(duongDan)
 }
 
 export async function xacNhanDaNhanTien(id: number): Promise<ThanhToan> {

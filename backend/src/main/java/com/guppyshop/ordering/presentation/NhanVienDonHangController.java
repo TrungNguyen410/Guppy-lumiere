@@ -1,21 +1,20 @@
 package com.guppyshop.ordering.presentation;
 
-import com.guppyshop.common.domain.PhanTrang;
 import com.guppyshop.common.response.ApiResponse;
 import com.guppyshop.common.response.PageResponse;
 import com.guppyshop.ordering.application.dto.DonHangDtos.DonHangDto;
 import com.guppyshop.ordering.application.usecase.QuanLyDonHangUseCase;
-import com.guppyshop.ordering.domain.model.TrangThaiDon;
+import com.guppyshop.ordering.presentation.request.BoLocDonHangRequest;
 import com.guppyshop.ordering.presentation.request.DonHangRequests.ChuyenTrangThaiRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = "Nhân viên - Đơn hàng", description = "Xem và xử lý đơn hàng")
@@ -29,18 +28,24 @@ public class NhanVienDonHangController {
         this.quanLyDonHang = quanLyDonHang;
     }
 
-    @Operation(summary = "Danh sách đơn, mới nhất trước", description = "Bỏ trống trangThai để lấy tất cả; tuKhoa tìm theo mã đơn, SĐT hoặc tên người nhận")
+    @Operation(summary = "Danh sách đơn, mới nhất trước", description = "Mọi điều kiện lọc đều không bắt buộc; tuKhoa tìm theo mã đơn, SĐT hoặc tên người nhận")
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Thành công")
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Không phải nhân viên")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "422", description = "Ngày bắt đầu sau ngày kết thúc")
     @GetMapping
-    public ApiResponse<PageResponse<DonHangDto>> danhSach(@RequestParam(required = false) TrangThaiDon trangThai,
-                                                          @RequestParam(required = false) String tuKhoa,
-                                                          @RequestParam(defaultValue = "0") int trang,
-                                                          @RequestParam(defaultValue = "50") int kichThuoc) {
-        return ApiResponse.ok(PageResponse.tu(quanLyDonHang.danhSachChoNhanVien(trangThai, tuKhoa, new PhanTrang(trang, kichThuoc))));
+    public ApiResponse<PageResponse<DonHangDto>> danhSach(@ParameterObject BoLocDonHangRequest boLoc) {
+        return ApiResponse.ok(PageResponse.tu(quanLyDonHang.danhSachChoNhanVien(boLoc.sangBoLoc(), boLoc.sangPhanTrang())));
     }
 
-    @Operation(summary = "Chuyển trạng thái đơn", description = "Hủy được ở CHO_XAC_NHAN, DA_XAC_NHAN, DANG_GIAO; hủy sẽ trả tồn và hoàn tiền nếu đã thu")
+    @Operation(summary = "Chi tiết đơn theo mã", description = "Gồm dòng đơn, lịch sử trạng thái và thanh toán")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Thành công")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Không tồn tại")
+    @GetMapping("/ma/{maDon}")
+    public ApiResponse<DonHangDto> chiTiet(@PathVariable String maDon) {
+        return ApiResponse.ok(quanLyDonHang.chiTietChoNhanVien(maDon));
+    }
+
+    @Operation(summary = "Chuyển trạng thái đơn", description = "Hủy được ở CHO_XAC_NHAN, DA_XAC_NHAN, DANG_GIAO, bắt buộc ghiChu là lý do; hủy sẽ trả tồn và hoàn tiền nếu đã thu")
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Đã chuyển")
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Đơn không tồn tại")
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "422", description = "Không được chuyển sang trạng thái này")

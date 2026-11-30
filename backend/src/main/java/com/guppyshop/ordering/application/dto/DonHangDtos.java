@@ -38,6 +38,7 @@ public final class DonHangDtos {
             Long id,
             String maDon,
             boolean khachVangLai,
+            @Schema(description = "Id tài khoản đặt đơn; null với khách vãng lai và ở API tra cứu công khai") Long khachHangId,
             String hoTenNhan,
             String sdtNhan,
             String diaChiNhan,
@@ -55,5 +56,12 @@ public final class DonHangDtos {
             LocalDateTime taoLuc,
             @Schema(description = "Lần hoàn tất đầu tiên, tính hạn bảo hành 24h") LocalDateTime hoanTatLuc,
             @Schema(description = "Đơn của tài khoản, đã hoàn tất và còn trong 24h") boolean conHanBaoHanh) {
+
+        /** Ai có mã đơn và SĐT đều tra cứu được, nên không lộ id tài khoản ra ngoài. */
+        public DonHangDto anKhachHangId() {
+            return new DonHangDto(id, maDon, khachVangLai, null, hoTenNhan, sdtNhan, diaChiNhan, thanhPhoNhan, ghiChu,
+                    trangThai, khachDuocHuy, tamTinh, phiGiao, giamGia, tongTien, chiTiet, lichSu, thanhToan, taoLuc,
+                    hoanTatLuc, conHanBaoHanh);
+        }
     }
 }

@@ -28,6 +28,7 @@ function KetQuaDon({ don, sdt, lamMoi }: { don: DonHang; sdt: string; lamMoi: ()
   const [dangBaoHanh, setDangBaoHanh] = useState(false)
   const huy = useMutation({ mutationFn: () => khachHuyDon(don.maDon, sdt), onSuccess: lamMoi })
   const thanhToan = don.thanhToan
+  const lyDoHuy = don.trangThai === 'DA_HUY' ? [...don.lichSu].reverse().find((l) => l.trangThai === 'DA_HUY')?.ghiChu : null
   const choChuyenKhoan = thanhToan?.phuongThuc === 'CHUYEN_KHOAN' && thanhToan.trangThai === 'CHUA_THANH_TOAN' && don.trangThai !== 'DA_HUY'
   return (
     <motion.article key={don.maDon} initial={{ opacity: 0, y: 30, rotateX: -10 }} animate={{ opacity: 1, y: 0, rotateX: 0 }} className="glass rounded-[32px] p-6 md:p-8" style={{ transformPerspective: 1200 }}>
@@ -83,6 +84,7 @@ function KetQuaDon({ don, sdt, lamMoi }: { don: DonHang; sdt: string; lamMoi: ()
             {thanhToan?.phuongThuc === 'COD' ? 'Thanh toán khi nhận' : 'Chuyển khoản'}
             {thanhToan && ` · ${THONG_TIN_THANH_TOAN[thanhToan.trangThai]}`}
           </p>
+          {lyDoHuy && <p className="rounded-2xl bg-coral/10 p-3 text-xs text-coral">Lý do hủy: {lyDoHuy}</p>}
           {Boolean(thanhToan?.soTienHoan) && (
             <p className="rounded-2xl bg-kelp/10 p-3 text-xs text-kelp">Đã hoàn {formatTien(thanhToan!.soTienHoan!)} cho khách</p>
           )}

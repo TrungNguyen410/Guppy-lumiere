@@ -20,7 +20,7 @@ public interface DonHangMapper {
     LichSuDto sangLichSu(LichSuTrangThai lichSu);
 
     default DonHangDto sangDto(DonHang don, ThanhToanDto thanhToan) {
-        return new DonHangDto(don.getId(), don.getMaDon(), don.laKhachVangLai(),
+        return new DonHangDto(don.getId(), don.getMaDon(), don.laKhachVangLai(), don.getKhachHangId(),
                 don.getNguoiNhan().getHoTen(), don.getNguoiNhan().getSoDienThoai(), don.getNguoiNhan().getDiaChi(),
                 don.getNguoiNhan().getThanhPho(), don.getNguoiNhan().getGhiChu(),
                 don.getTrangThai(), don.khachDuocHuy(),

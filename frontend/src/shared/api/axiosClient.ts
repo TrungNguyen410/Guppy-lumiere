@@ -32,12 +32,21 @@ axiosClient.interceptors.request.use((cauHinh) => {
 
 axiosClient.interceptors.response.use(
   (phanHoi) => phanHoi,
-  (loi: AxiosError<ApiResponse<unknown>>) => {
+  async (loi: AxiosError<ApiResponse<unknown> | Blob>) => {
     const maTrangThai = loi.response?.status ?? 0
     if (maTrangThai === 401 && docToken()) xuLyHetPhien()
+    // Yêu cầu tải tệp nhận lỗi dưới dạng Blob, cần đọc lại thành JSON để lấy thông báo
+    let duLieu = loi.response?.data
+    if (duLieu instanceof Blob) {
+      try {
+        duLieu = JSON.parse(await duLieu.text()) as ApiResponse<unknown>
+      } catch {
+        duLieu = undefined
+      }
+    }
     const thongBao =
-      loi.response?.data?.thongBao ??
+      duLieu?.thongBao ??
       (maTrangThai === 0 ? 'Không kết nối được máy chủ' : 'Có lỗi xảy ra, vui lòng thử lại')
-    return Promise.reject(new LoiApi(thongBao, maTrangThai, loi.response?.data?.duLieu))
+    return Promise.reject(new LoiApi(thongBao, maTrangThai, duLieu?.duLieu))
   },
 )

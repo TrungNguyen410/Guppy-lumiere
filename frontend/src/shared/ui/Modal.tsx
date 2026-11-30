@@ -17,7 +17,7 @@ export function Modal({ mo, khiDoi, tieuDe, children }: Props) {
         <Dialog.Overlay className="fixed inset-0 z-[60] bg-abyss/80 backdrop-blur-md" />
         <Dialog.Content
           aria-describedby={undefined}
-          className="glass-strong fixed top-1/2 left-1/2 z-[61] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-[32px] p-8"
+          className="glass-strong fixed top-1/2 left-1/2 z-[61] w-[calc(100%-2rem)] max-h-[90vh] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-[32px] p-8"
         >
           <Dialog.Title className="font-display text-xl font-semibold">{tieuDe}</Dialog.Title>
           <Dialog.Close

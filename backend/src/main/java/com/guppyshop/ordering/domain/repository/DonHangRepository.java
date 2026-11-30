@@ -2,8 +2,8 @@ package com.guppyshop.ordering.domain.repository;
 
 import com.guppyshop.common.domain.PhanTrang;
 import com.guppyshop.common.domain.Trang;
+import com.guppyshop.ordering.domain.model.BoLocDonHang;
 import com.guppyshop.ordering.domain.model.DonHang;
-import com.guppyshop.ordering.domain.model.TrangThaiDon;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -23,8 +23,8 @@ public interface DonHangRepository {
 
     List<DonHang> timTheoCacId(Collection<Long> ids);
 
-    /** Lọc theo trạng thái và từ khóa (mã đơn, SĐT, tên người nhận); tham số null là bỏ qua điều kiện đó. */
-    Trang<DonHang> timChoNhanVien(TrangThaiDon trangThai, String tuKhoa, PhanTrang phanTrang);
+    /** Lọc theo BoLocDonHang, mới nhất trước. */
+    Trang<DonHang> timChoNhanVien(BoLocDonHang boLoc, PhanTrang phanTrang);
 
     Trang<DonHang> timTheoKhachHang(Long khachHangId, PhanTrang phanTrang);
 }

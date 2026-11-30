@@ -14,7 +14,7 @@ export function useDuyetDon(tuKhoa: string) {
   const baoHanh = useQuery({ queryKey: [...KHOA_DON_NV, 'bao-hanh'], queryFn: layBaoHanhChoXuLy })
 
   const chuyen = useMutation({
-    mutationFn: ({ id, trangThai }: { id: number; trangThai: TrangThaiDon }) => chuyenTrangThaiDon(id, trangThai),
+    mutationFn: ({ id, trangThai, ghiChu }: { id: number; trangThai: TrangThaiDon; ghiChu?: string }) => chuyenTrangThaiDon(id, trangThai, ghiChu),
     onSuccess: lamMoi,
   })
   const nhanTien = useMutation({ mutationFn: (id: number) => xacNhanDaNhanTien(id), onSuccess: lamMoi })

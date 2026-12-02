@@ -28,6 +28,9 @@ import org.hibernate.type.SqlTypes;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class ChiTietGioHang extends BaseEntity {
 
+    /** Khớp giới hạn của API và ràng buộc ck_chi_tiet_gio_so_luong; cộng dồn nhiều lần cũng không vượt. */
+    public static final int SO_LUONG_TOI_DA = 999;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "gio_hang_id", nullable = false)
     private GioHang gioHang;
@@ -66,6 +69,9 @@ public class ChiTietGioHang extends BaseEntity {
     final void doiSoLuong(int soLuong) {
         if (soLuong <= 0) {
             throw new BusinessException("Số lượng phải lớn hơn 0");
+        }
+        if (soLuong > SO_LUONG_TOI_DA) {
+            throw new BusinessException("Mỗi sản phẩm trong giỏ tối đa " + SO_LUONG_TOI_DA);
         }
         this.soLuong = soLuong;
     }

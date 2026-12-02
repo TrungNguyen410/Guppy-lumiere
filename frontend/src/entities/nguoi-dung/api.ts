@@ -1,6 +1,6 @@
 import { axiosClient } from '@/shared/api/axiosClient'
 import type { ApiResponse } from '@/shared/types/ApiResponse'
-import type { DangKy, DiaChi, HoSo, LuuDiaChi, PhienDangNhap } from './model'
+import type { CauHinhMangXaHoi, DangKy, DiaChi, HoSo, LuuDiaChi, NhaCungCapMangXaHoi, PhienDangNhap } from './model'
 
 export async function dangNhap(tenDangNhap: string, matKhau: string): Promise<PhienDangNhap> {
   const { data } = await axiosClient.post<ApiResponse<PhienDangNhap>>('/auth/dang-nhap', { tenDangNhap, matKhau })
@@ -9,6 +9,17 @@ export async function dangNhap(tenDangNhap: string, matKhau: string): Promise<Ph
 
 export async function dangKy(duLieu: DangKy): Promise<PhienDangNhap> {
   const { data } = await axiosClient.post<ApiResponse<PhienDangNhap>>('/auth/dang-ky', duLieu)
+  return data.duLieu
+}
+
+export async function layCauHinhMangXaHoi(): Promise<CauHinhMangXaHoi> {
+  const { data } = await axiosClient.get<ApiResponse<CauHinhMangXaHoi>>('/auth/mang-xa-hoi/cau-hinh')
+  return data.duLieu
+}
+
+/** Google gửi ID token (credential), Facebook gửi access token; backend tự kiểm tra với nhà cung cấp. */
+export async function dangNhapMangXaHoi(nhaCungCap: NhaCungCapMangXaHoi, token: string): Promise<PhienDangNhap> {
+  const { data } = await axiosClient.post<ApiResponse<PhienDangNhap>>('/auth/mang-xa-hoi', { nhaCungCap, token })
   return data.duLieu
 }
 

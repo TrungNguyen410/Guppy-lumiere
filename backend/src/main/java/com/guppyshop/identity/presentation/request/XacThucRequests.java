@@ -3,9 +3,12 @@ package com.guppyshop.identity.presentation.request;
 import com.guppyshop.common.domain.SoDienThoai;
 import com.guppyshop.identity.application.dto.XacThucDtos.DangKyCommand;
 import com.guppyshop.identity.application.dto.XacThucDtos.DangNhapCommand;
+import com.guppyshop.identity.application.dto.XacThucDtos.DangNhapMangXaHoiCommand;
+import com.guppyshop.identity.domain.model.NhaCungCapMangXaHoi;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
@@ -28,11 +31,21 @@ public final class XacThucRequests {
 
     @Schema(description = "Thông tin đăng nhập")
     public record DangNhapRequest(
-            @Schema(description = "Email hoặc số điện thoại", example = "admin@guppylumiere.vn") @NotBlank(message = "Tên đăng nhập không được trống") String tenDangNhap,
+            @Schema(description = "Email hoặc số điện thoại", example = "admin@guppylumiere.vn") @NotBlank(message = "Tên đăng nhập không được trống") @Size(max = 160, message = "Tên đăng nhập tối đa 160 ký tự") String tenDangNhap,
             @Schema(example = "Admin@123") @NotBlank(message = "Mật khẩu không được trống") @Size(max = 72, message = "Mật khẩu tối đa 72 ký tự") String matKhau) {
 
         public DangNhapCommand sangLenh() {
             return new DangNhapCommand(tenDangNhap, matKhau);
+        }
+    }
+
+    @Schema(description = "Đăng nhập hoặc đăng ký bằng Google/Facebook")
+    public record DangNhapMangXaHoiRequest(
+            @NotNull(message = "Chưa chọn nhà cung cấp") NhaCungCapMangXaHoi nhaCungCap,
+            @Schema(description = "Google: ID token (credential); Facebook: access token")
+            @NotBlank(message = "Thiếu token đăng nhập") @Size(max = 4096, message = "Token không hợp lệ") String token) {
+        public DangNhapMangXaHoiCommand sangLenh() {
+            return new DangNhapMangXaHoiCommand(nhaCungCap, token);
         }
     }
 }

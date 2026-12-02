@@ -37,7 +37,10 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers(DUONG_DAN_SWAGGER).permitAll()
                         // Công khai
-                        .requestMatchers(HttpMethod.POST, "/api/auth/dang-ky", "/api/auth/dang-nhap").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/dang-ky", "/api/auth/dang-nhap", "/api/auth/mang-xa-hoi").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/auth/mang-xa-hoi/cau-hinh").permitAll()
+                        // SePay tự xác thực bằng API key trong header, xem SePayWebhookController
+                        .requestMatchers(HttpMethod.POST, "/api/thanh-toan/sepay/webhook").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/san-pham", "/api/san-pham/**", "/api/dong-ca").permitAll()
                         .requestMatchers("/api/gio-hang", "/api/gio-hang/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/don-hang").permitAll()

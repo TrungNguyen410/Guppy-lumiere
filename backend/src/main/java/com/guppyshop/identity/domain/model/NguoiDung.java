@@ -32,7 +32,8 @@ public abstract class NguoiDung extends BaseEntity {
     @Column(name = "so_dien_thoai")
     private String soDienThoai;
 
-    @Column(name = "mat_khau_hash", nullable = false)
+    /** Null với khách chỉ đăng nhập bằng Google hoặc Facebook. */
+    @Column(name = "mat_khau_hash")
     private String matKhauHash;
 
     @Column(name = "kich_hoat", nullable = false)
@@ -51,6 +52,10 @@ public abstract class NguoiDung extends BaseEntity {
     public void capNhatThongTin(String hoTen, String soDienThoai) {
         this.hoTen = hoTen;
         this.soDienThoai = soDienThoai;
+    }
+
+    public boolean coMatKhau() {
+        return matKhauHash != null;
     }
 
     public void doiMatKhau(String matKhauHash) {

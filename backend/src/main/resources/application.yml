@@ -40,3 +40,17 @@ app:
     thoi-han-phut: 1440
   cors:
     allowed-origins: ${CORS_ORIGINS:http://localhost:3000,http://localhost:5173}
+  # Bỏ trống là tắt; nút Google/Facebook ở trang đăng nhập hiện "chưa cấu hình"
+  mang-xa-hoi:
+    google:
+      client-id: ${GOOGLE_CLIENT_ID:}
+    facebook:
+      app-id: ${FACEBOOK_APP_ID:}
+      app-secret: ${FACEBOOK_APP_SECRET:}
+  # false: dùng cổng giả lập như trước; true: QR VietQR thật và tự ghi nhận tiền qua webhook SePay
+  sepay:
+    bat: ${SEPAY_BAT:false}
+    api-key: ${SEPAY_API_KEY:}
+    ngan-hang: ${SEPAY_NGAN_HANG:}
+    so-tai-khoan: ${SEPAY_SO_TAI_KHOAN:}
+    chu-tai-khoan: ${SEPAY_CHU_TAI_KHOAN:}

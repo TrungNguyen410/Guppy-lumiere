@@ -1,8 +1,10 @@
+import { useQuery } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
-import { Check, Copy, PartyPopper } from 'lucide-react'
+import { Check, CircleCheck, Copy, LoaderCircle, PartyPopper } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import type { DonHang, KetQuaApMa } from '@/entities/don-hang/model'
+import { traCuuDon } from '@/entities/don-hang/api'
+import type { DonHang, KetQuaApMa, ThanhToan as ThongTinThanhToan } from '@/entities/don-hang/model'
 import { useGioHang } from '@/entities/gio-hang/api'
 import { BANG_MAU_BE_CA, tenNganLuaChon } from '@/entities/san-pham/model'
 import { AnhSanPham } from '@/entities/san-pham/ui/AnhSanPham'
@@ -28,6 +30,73 @@ function CacBuoc({ buoc }: { buoc: number }) {
         </li>
       ))}
     </ol>
+  )
+}
+
+const CHU_KY_KIEM_TRA_MS = 4000
+
+/**
+ * SePay báo tiền về cho backend qua webhook; trang chỉ cần hỏi lại trạng thái đơn định kỳ
+ * cho tới khi thấy đã thanh toán. Cổng giả lập không có QR thật nên không cần hỏi.
+ */
+function useTrangThaiChuyenKhoan(don: DonHang, banDau: ThongTinThanhToan) {
+  const tuDong = Boolean(banDau.duongDanQr)
+  const truyVan = useQuery({
+    queryKey: ['thanh-toan-don', don.maDon],
+    queryFn: () => traCuuDon(don.maDon, don.sdtNhan),
+    enabled: tuDong,
+    refetchInterval: (q) => (q.state.data?.thanhToan?.trangThai === 'CHUA_THANH_TOAN' || !q.state.data ? CHU_KY_KIEM_TRA_MS : false),
+    refetchIntervalInBackground: true,
+  })
+  return { tuDong, daNhanTien: truyVan.data?.thanhToan?.trangThai === 'DA_THANH_TOAN' }
+}
+
+function KhoiChuyenKhoan({ don, chuyenKhoan }: { don: DonHang; chuyenKhoan: ThongTinThanhToan }) {
+  const { tuDong, daNhanTien } = useTrangThaiChuyenKhoan(don, chuyenKhoan)
+  if (daNhanTien) {
+    return (
+      <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="mt-4 flex items-center gap-3 rounded-2xl border border-kelp/40 bg-kelp/10 p-4 text-left text-sm">
+        <CircleCheck className="h-8 w-8 shrink-0 text-kelp" />
+        <span>
+          <b className="text-kelp">Đã nhận {formatTien(chuyenKhoan.soTien)}.</b>
+          <br />
+          <span className="text-slate-400">Đơn của bạn đã được thanh toán, cửa hàng sẽ chuẩn bị cá ngay.</span>
+        </span>
+      </motion.div>
+    )
+  }
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-4 rounded-2xl border border-dashed border-aqua/30 bg-aqua/5 p-4 text-left text-sm">
+      {chuyenKhoan.duongDanQr ? (
+        <img src={chuyenKhoan.duongDanQr} alt={`Mã VietQR chuyển ${formatTien(chuyenKhoan.soTien)} cho đơn ${don.maDon}`} className="h-40 w-40 shrink-0 rounded-xl bg-white p-1" />
+      ) : (
+        <MaQrMinhHoa />
+      )}
+      <div className="min-w-40 flex-1 space-y-1">
+        <p className="text-slate-400">
+          Ngân hàng: <b className="text-white">{chuyenKhoan.nganHang}</b>
+        </p>
+        <p className="text-slate-400">
+          Số TK: <b className="text-white">{chuyenKhoan.soTaiKhoan}</b>
+        </p>
+        <p className="text-slate-400">
+          Chủ TK: <b className="text-white">{chuyenKhoan.chuTaiKhoan}</b>
+        </p>
+        <p className="text-slate-400">
+          Số tiền: <b className="text-white">{formatTien(chuyenKhoan.soTien)}</b>
+        </p>
+        <p className="text-slate-400">
+          Nội dung: <b className="text-sun">{chuyenKhoan.noiDungChuyenKhoan}</b>
+        </p>
+        {tuDong ? (
+          <p className="flex items-center gap-1.5 text-xs text-aqua">
+            <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> Đang chờ tiền về, trang tự cập nhật khi nhận được
+          </p>
+        ) : (
+          <p className="text-xs text-slate-500">Mã QR và cổng thanh toán chỉ minh họa cho đồ án.</p>
+        )}
+      </div>
+    </div>
   )
 }
 
@@ -63,29 +132,7 @@ function ThanhCong({ don }: { don: DonHang }) {
           </button>
           <p className="mt-1 text-xs text-slate-500">Dùng mã đơn + SĐT để tra cứu</p>
         </div>
-        {chuyenKhoan && (
-          <div className="mt-4 flex flex-wrap items-center gap-4 rounded-2xl border border-dashed border-aqua/30 bg-aqua/5 p-4 text-left text-sm">
-            <MaQrMinhHoa />
-            <div className="min-w-40 flex-1 space-y-1">
-              <p className="text-slate-400">
-                Ngân hàng: <b className="text-white">{chuyenKhoan.nganHang}</b>
-              </p>
-              <p className="text-slate-400">
-                Số TK: <b className="text-white">{chuyenKhoan.soTaiKhoan}</b>
-              </p>
-              <p className="text-slate-400">
-                Chủ TK: <b className="text-white">{chuyenKhoan.chuTaiKhoan}</b>
-              </p>
-              <p className="text-slate-400">
-                Số tiền: <b className="text-white">{formatTien(chuyenKhoan.soTien)}</b>
-              </p>
-              <p className="text-slate-400">
-                Nội dung: <b className="text-sun">{chuyenKhoan.noiDungChuyenKhoan}</b>
-              </p>
-              <p className="text-xs text-slate-500">Mã QR và cổng thanh toán chỉ minh họa cho đồ án.</p>
-            </div>
-          </div>
-        )}
+        {chuyenKhoan && <KhoiChuyenKhoan don={don} chuyenKhoan={chuyenKhoan} />}
         <div className="mt-6 flex gap-3">
           <Link to={`${DUONG_DAN.traCuuDon}?maDon=${don.maDon}&sdt=${don.sdtNhan}`} className="flex-1">
             <Button className="w-full">Tra cứu đơn</Button>

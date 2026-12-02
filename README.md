@@ -10,7 +10,7 @@ Khách xem và lọc cá, đặt hàng không cần tài khoản rồi tra cứu
 - **Triển khai:** Docker Compose, Nginx
 
 ## Chạy dự án
-Chỉ cần Docker Desktop đang chạy; không cần cài Java, Node hay MySQL. Các cổng 3000, 8080 và 3306 phải còn trống.
+Chỉ cần Docker Desktop đang chạy; không cần cài Java, Node hay MySQL. Các cổng 3000, 8080, 8081 và 3306 phải còn trống.
 
 **PowerShell:**
 ```powershell
@@ -30,7 +30,7 @@ Khi chạy thật cần đổi các mật khẩu và `JWT_SECRET` trong `.env`; 
 |---|---|
 | Website | http://localhost:3000 |
 | Swagger | http://localhost:8080/swagger-ui.html |
-| phpMyAdmin (tùy chọn) | http://localhost:8081, chạy thêm `docker compose --profile tuy-chon up -d` |
+| phpMyAdmin | http://localhost:8081, đăng nhập bằng `DB_USER` / `DB_PASS` trong `.env` |
 
 Backend cần thêm khoảng nửa phút sau khi lệnh trên kết thúc để tạo bảng và nạp dữ liệu mẫu. Nếu web chưa có dữ liệu, chờ một lát rồi tải lại trang.
 
@@ -51,7 +51,31 @@ Trang quản trị nằm ở http://localhost:3000/quan-tri.
 
 Tra cứu đơn mẫu: `GP24110931` / `0901234567`, `GP24110927` / `0912345678`, `GP24110899` / `0944777999`.
 
-Mã giảm giá mẫu: `GUPPY10`, `KHAITRUONG20` dùng được; `HETHAN15` đã hết hạn; `TAMDUNG5` đang tắt. Cổng thanh toán là giả lập, không nhận tiền thật.
+Mã giảm giá mẫu: `GUPPY10`, `KHAITRUONG20` dùng được; `HETHAN15` đã hết hạn; `TAMDUNG5` đang tắt. Mặc định cổng thanh toán là giả lập, không nhận tiền thật; bật SePay theo mục dưới để nhận tiền thật.
+
+## Đăng nhập bằng Google, Facebook (tùy chọn)
+Khách bấm "Tiếp tục với Google/Facebook" ở trang Đăng nhập hoặc Đăng ký. Lần đầu hệ thống tạo tài khoản khách hàng không mật khẩu; nếu email đã có tài khoản khách hàng thì gắn vào tài khoản đó. Tài khoản nhân viên, admin không đăng nhập được bằng cách này. Chưa cấu hình thì nút hiện "chưa cấu hình".
+
+1. **Google:** vào Google Cloud Console → APIs & Services → Credentials → Create OAuth client ID, loại *Web application*. Thêm `http://localhost:3000` vào *Authorized JavaScript origins*. Chép Client ID vào `GOOGLE_CLIENT_ID` trong `.env`.
+2. **Facebook:** vào developers.facebook.com → tạo app, thêm sản phẩm *Facebook Login*. Ở *App settings → Basic* thêm `localhost` vào *App Domains*, chép App ID và App Secret vào `FACEBOOK_APP_ID`, `FACEBOOK_APP_SECRET`. App ở chế độ Development chỉ cho tài khoản có vai trò trong app đăng nhập.
+3. Chạy lại `docker compose up -d backend` (không cần build lại frontend: frontend lấy mã công khai từ `GET /api/auth/mang-xa-hoi/cau-hinh`).
+
+## Thanh toán chuyển khoản tự động qua SePay (tùy chọn)
+SePay theo dõi tài khoản ngân hàng của cửa hàng và gọi webhook mỗi khi có tiền vào. Khách đặt đơn chuyển khoản sẽ thấy mã VietQR thật đã điền sẵn số tiền và nội dung là mã đơn; tiền về thì đơn tự chuyển sang *Đã thanh toán*, hộp đặt hàng thành công tự cập nhật.
+
+1. Đăng ký my.sepay.vn, liên kết tài khoản ngân hàng nhận tiền.
+2. Trong SePay tạo WebHook: URL `https://<địa-chỉ-công-khai>/api/thanh-toan/sepay/webhook`, sự kiện *Có tiền vào*, kiểu xác thực *API Key*, tự đặt một khóa.
+3. Điền vào `.env`: `SEPAY_BAT=true`, `SEPAY_API_KEY` (đúng khóa ở bước 2), `SEPAY_NGAN_HANG` (tên ngân hàng theo VietQR, ví dụ `MBBank`, `Vietcombank`), `SEPAY_SO_TAI_KHOAN`, `SEPAY_CHU_TAI_KHOAN`. Bật mà thiếu giá trị nào thì backend dừng ngay khi khởi động và báo thiếu gì.
+4. Chạy lại `docker compose up -d backend`.
+
+Máy cá nhân không có địa chỉ công khai: mở đường hầm tới cổng 3000, ví dụ `cloudflared tunnel --url http://localhost:3000` hoặc `ngrok http 3000`, rồi dùng địa chỉ HTTPS được cấp ở bước 2.
+
+Thử webhook không cần chuyển tiền thật (PowerShell, thay mã đơn và số tiền của một đơn chuyển khoản đang chờ):
+```powershell
+curl.exe -X POST http://localhost:8080/api/thanh-toan/sepay/webhook -H "Authorization: Apikey <SEPAY_API_KEY>" -H "Content-Type: application/json" -d '{\"id\":1001,\"gateway\":\"MBBank\",\"transactionDate\":\"2026-12-02 10:00:00\",\"accountNumber\":\"0123\",\"content\":\"GP24110927\",\"transferType\":\"in\",\"transferAmount\":560000,\"referenceCode\":\"FT1\"}'
+```
+
+Quy tắc đối soát: tìm mã `GP` + 8 số trong nội dung; đủ tiền thì ghi nhận. Mọi giao dịch đều được lưu ở bảng `giao_dich_ngan_hang` kèm kết quả. Các trường hợp chuyển thiếu, chuyển trùng, đơn đã hủy, đơn COD, nội dung không có mã đơn không tự ghi nhận; nhân viên xem ở `GET /api/nv/don-hang/giao-dich-ngan-hang` và xử lý tay. SePay gửi lại cùng một giao dịch thì chỉ xử lý lần đầu.
 
 ## Quy tắc nghiệp vụ chính
 - **Dòng cá:** 10 dòng, họa tiết theo các lớp màu IFGA: đồng màu, Mosaic, Grass, Koi, Tuxedo (Half Black), da rắn (Cobra), vảy rồng. Có 8 kiểu đuôi, tính cả đuôi kim (pintail) và đuôi cờ (flagtail).
@@ -108,7 +132,8 @@ docker run --rm --network guppy_default --env-file .env -v "${PWD}\backend:/app"
 
 ## Xử lý sự cố
 - **Backend báo sai checksum Flyway:** file migration đã bị sửa sau khi CSDL được tạo. Chạy `docker compose down -v` rồi `docker compose up -d --build`. Lệnh này xóa toàn bộ dữ liệu MySQL của dự án.
-- **Báo trùng cổng:** tắt chương trình đang dùng cổng 3000, 8080 hoặc 3306.
+- **Báo trùng cổng:** tắt chương trình đang dùng cổng 3000, 8080, 8081 hoặc 3306.
+- **phpMyAdmin báo `network ... not found`:** container cũ còn trỏ vào mạng đã bị xóa (bản trước để phpMyAdmin trong profile nên `docker compose down` không gỡ nó). Chạy `docker rm -f guppy-phpmyadmin-1` rồi `docker compose up -d`.
 - **Không thấy cảnh 3D:** máy hoặc trình duyệt không hỗ trợ WebGL, web tự chuyển sang ảnh tĩnh.
 
 ## Tài liệu

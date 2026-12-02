@@ -90,6 +90,17 @@ class XacThucUseCaseTest {
     }
 
     @Test
+    void taiKhoanChiDungGoogleKhongDangNhapBangMatKhauDuoc() {
+        when(nguoiDungRepository.findByEmail("khach@gmail.com"))
+                .thenReturn(Optional.of(new KhachHang("Khách", "khach@gmail.com", null, null)));
+        // Kể cả khi bộ mã hóa lỡ coi là khớp với hash giả, tài khoản không mật khẩu vẫn bị từ chối
+        when(passwordEncoder.matches(any(), any())).thenReturn(true);
+
+        assertThatThrownBy(() -> useCase.dangNhap(new DangNhapCommand("khach@gmail.com", "bat-ky")))
+                .isInstanceOf(XacThucThatBaiException.class);
+    }
+
+    @Test
     void saiMatKhauVaSaiEmailCungThongBao() {
         NhanVien nhanVien = new NhanVien("NV", "nv@b.vn", null, "hash-that");
         when(nguoiDungRepository.findByEmail("nv@b.vn")).thenReturn(Optional.of(nhanVien));

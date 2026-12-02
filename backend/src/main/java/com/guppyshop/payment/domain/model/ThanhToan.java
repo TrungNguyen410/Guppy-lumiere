@@ -67,6 +67,14 @@ public abstract class ThanhToan extends BaseEntity {
     /** Đơn được giao xong. */
     public abstract void khiDonHoanTat();
 
+    /**
+     * Có tiền chuyển vào tài khoản ghi mã đơn này. Mặc định (COD) không tự ghi nhận:
+     * tiền COD do shipper thu khi giao.
+     */
+    public KetQuaDoiSoat doiSoat(BigDecimal soTienNhan, boolean donDaHuy) {
+        return KetQuaDoiSoat.DON_COD;
+    }
+
     /** Đơn bị hủy: chỉ hoàn tiền nếu đã thu. */
     public void khiDonBiHuy() {
         if (trangThai == TrangThaiThanhToan.DA_THANH_TOAN) {

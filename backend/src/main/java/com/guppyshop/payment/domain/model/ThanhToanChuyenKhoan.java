@@ -35,6 +35,22 @@ public class ThanhToanChuyenKhoan extends ThanhToan {
         danhDauDaTra();
     }
 
+    /** Cổng thanh toán báo có tiền vào: đủ tiền và đơn còn hiệu lực thì tự ghi nhận, không cần nhân viên. */
+    @Override
+    public KetQuaDoiSoat doiSoat(BigDecimal soTienNhan, boolean donDaHuy) {
+        if (donDaHuy) {
+            return KetQuaDoiSoat.DON_DA_HUY;
+        }
+        if (getTrangThai() != TrangThaiThanhToan.CHUA_THANH_TOAN) {
+            return KetQuaDoiSoat.DA_THANH_TOAN_TRUOC;
+        }
+        if (soTienNhan.compareTo(getSoTien()) < 0) {
+            return KetQuaDoiSoat.THIEU_TIEN;
+        }
+        danhDauDaTra();
+        return KetQuaDoiSoat.DA_GHI_NHAN;
+    }
+
     @Override
     public void khiDonHoanTat() {
         // Tiền chuyển khoản do nhân viên xác nhận riêng, giao xong không tự coi là đã nhận

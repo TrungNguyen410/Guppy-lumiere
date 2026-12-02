@@ -33,7 +33,7 @@ public class ThanhToanUseCase {
     }
 
     public ThanhToanDto xacNhanDaNhanTien(Long donHangId) {
-        ThanhToan thanhToan = thanhToanRepository.findByDonHangId(donHangId)
+        ThanhToan thanhToan = thanhToanRepository.khoaTheoDonHangId(donHangId)
                 .orElseThrow(() -> new NotFoundException("Đơn hàng không có thanh toán"));
         thanhToan.xacNhanDaNhanTien();
         return sangDto(thanhToan);
@@ -68,6 +68,7 @@ public class ThanhToanUseCase {
                 thanhToan.getNoiDungCk(),
                 tk == null ? null : tk.nganHang(),
                 tk == null ? null : tk.soTaiKhoan(),
-                tk == null ? null : tk.chuTaiKhoan());
+                tk == null ? null : tk.chuTaiKhoan(),
+                chuyenKhoan ? congThanhToan.duongDanQr(thanhToan.getSoTien(), thanhToan.getNoiDungCk()) : null);
     }
 }

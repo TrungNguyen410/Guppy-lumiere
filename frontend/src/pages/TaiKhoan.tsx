@@ -1,20 +1,21 @@
 import { LOI_SDT, MAU_SDT } from '@/shared/lib/soDienThoai'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { LogOut, MapPin, MessageSquareText, Package, Pencil, ShieldCheck, Star, Trash2, UserRound, Video } from 'lucide-react'
+import { KeyRound, LogOut, MapPin, MessageSquareText, Package, Pencil, ShieldCheck, Star, Trash2, UserRound, Video } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { layBaoHanhCuaToi, layLichSuDon } from '@/entities/don-hang/api'
 import { TEN_HINH_THUC_BAO_HANH } from '@/entities/don-hang/model'
 import { NhanTrangThai } from '@/entities/don-hang/ui/NhanTrangThai'
-import { capNhatHoSo, layHoSo, laySoDiaChi, suaDiaChi, themDiaChi, xoaDiaChi } from '@/entities/nguoi-dung/api'
+import { capNhatHoSo, layHoSo, laySoDiaChi, layTongQuanKhachHang, suaDiaChi, themDiaChi, xoaDiaChi } from '@/entities/nguoi-dung/api'
 import { laNhanSu, THANH_PHO_GIAO, type DiaChi, type LuuDiaChi } from '@/entities/nguoi-dung/model'
 import { usePhienStore } from '@/entities/nguoi-dung/phien'
 import { tenLuaChon } from '@/entities/san-pham/model'
 import { FormBaoHanh } from '@/features/bao-hanh/FormBaoHanh'
 import { FormDanhGia, type MucDanhGia } from '@/features/danh-gia/FormDanhGia'
+import { FormDoiMatKhau } from '@/features/doi-mat-khau/FormDoiMatKhau'
 import { cn } from '@/shared/lib/cn'
 import { DUONG_DAN } from '@/shared/lib/duongDan'
-import { formatNgayGio } from '@/shared/lib/formatNgay'
+import { formatNgay, formatNgayGio } from '@/shared/lib/formatNgay'
 import { formatTien } from '@/shared/lib/formatTien'
 import { Badge } from '@/shared/ui/Badge'
 import { Button } from '@/shared/ui/Button'
@@ -24,7 +25,68 @@ import { DauTrang } from '@/shared/ui/TieuDe'
 import { BaoLoi, DangTai, LoiThaoTac, Trong } from '@/shared/ui/TrangThaiDuLieu'
 
 
-function TabHoSo() {
+const KHOA_TONG_QUAN = ['khach-hang', 'tong-quan']
+
+function TheThongTin() {
+  const tongQuan = useQuery({ queryKey: KHOA_TONG_QUAN, queryFn: layTongQuanKhachHang })
+  if (tongQuan.isPending) return <DangTai />
+  if (tongQuan.isError) return <BaoLoi loi={tongQuan.error} thuLai={() => tongQuan.refetch()} />
+  const t = tongQuan.data
+  const soLieu = [
+    { nhan: 'Đơn đã đặt', giaTri: String(t.soDon) },
+    { nhan: 'Đơn hoàn tất', giaTri: String(t.soDonHoanTat) },
+    { nhan: 'Đơn đã hủy', giaTri: String(t.soDonHuy) },
+    { nhan: 'Tổng chi tiêu', giaTri: formatTien(t.tongChiTieu) },
+  ]
+  return (
+    <section className="glass rounded-[28px] p-6">
+      <div className="flex flex-wrap items-center gap-4">
+        <span className="grid h-14 w-14 place-items-center rounded-2xl bg-[linear-gradient(135deg,#22d3ee,#c084fc)] font-display text-xl font-bold text-abyss">{t.hoTen.trim().charAt(0).toUpperCase()}</span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-display text-xl font-semibold">{t.hoTen}</p>
+          <p className="truncate text-sm text-slate-400">{t.email}</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {t.lienKet.map((n) => (
+            <Badge key={n} mau="aqua">
+              Đã liên kết {n === 'GOOGLE' ? 'Google' : 'Facebook'}
+            </Badge>
+          ))}
+          {!t.coMatKhau && <Badge mau="sun">Chưa đặt mật khẩu</Badge>}
+        </div>
+      </div>
+      <dl className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
+        {soLieu.map((m) => (
+          <div key={m.nhan} className="rounded-2xl bg-white/[.04] p-4">
+            <dt className="text-xs text-slate-500">{m.nhan}</dt>
+            <dd className="mt-1 font-display text-lg font-semibold">{m.giaTri}</dd>
+          </div>
+        ))}
+      </dl>
+      <dl className="mt-4 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+        <div className="flex justify-between gap-3 border-b border-white/5 py-2">
+          <dt className="text-slate-500">Số điện thoại</dt>
+          <dd>{t.soDienThoai ?? 'Chưa có'}</dd>
+        </div>
+        <div className="flex justify-between gap-3 border-b border-white/5 py-2">
+          <dt className="text-slate-500">Thành viên từ</dt>
+          <dd>{formatNgay(t.ngayDangKy)}</dd>
+        </div>
+        <div className="flex justify-between gap-3 border-b border-white/5 py-2">
+          <dt className="text-slate-500">Lần mua gần nhất</dt>
+          <dd>{t.lanMuaCuoi ? formatNgayGio(t.lanMuaCuoi) : 'Chưa mua'}</dd>
+        </div>
+        <div className="flex justify-between gap-3 border-b border-white/5 py-2">
+          <dt className="text-slate-500">Địa chỉ đã lưu</dt>
+          <dd>{t.soDiaChi}</dd>
+        </div>
+      </dl>
+      <p className="mt-3 text-xs text-slate-500">Tổng chi tiêu chỉ tính đơn đã giao xong, đã trừ tiền hoàn.</p>
+    </section>
+  )
+}
+
+function FormHoSo() {
   const queryClient = useQueryClient()
   const doiHoTen = usePhienStore((s) => s.doiHoTen)
   const hoSo = useQuery({ queryKey: ['ho-so'], queryFn: layHoSo })
@@ -34,6 +96,7 @@ function TabHoSo() {
     onSuccess: async (moi) => {
       doiHoTen(moi.hoTen)
       await queryClient.invalidateQueries({ queryKey: ['ho-so'] })
+      await queryClient.invalidateQueries({ queryKey: KHOA_TONG_QUAN })
       setNhap(null)
     },
   })
@@ -42,12 +105,13 @@ function TabHoSo() {
   const giaTri = nhap ?? { hoTen: hoSo.data.hoTen, soDienThoai: hoSo.data.soDienThoai ?? '' }
   return (
     <form
-      className="glass max-w-xl space-y-4 rounded-[28px] p-6"
+      className="glass space-y-4 rounded-[28px] p-6"
       onSubmit={(su) => {
         su.preventDefault()
         luu.mutate(giaTri)
       }}
     >
+      <p className="font-display text-lg font-semibold">Sửa thông tin</p>
       <Truong nhan="Email" goiY="không đổi được">
         <Input value={hoSo.data.email} disabled className="opacity-60" />
       </Truong>
@@ -63,6 +127,28 @@ function TabHoSo() {
         Lưu thay đổi
       </Button>
     </form>
+  )
+}
+
+function TabHoSo() {
+  return (
+    <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+      <TheThongTin />
+      <FormHoSo />
+    </div>
+  )
+}
+
+function TabMatKhau() {
+  const queryClient = useQueryClient()
+  const tongQuan = useQuery({ queryKey: KHOA_TONG_QUAN, queryFn: layTongQuanKhachHang })
+  if (tongQuan.isPending) return <DangTai />
+  if (tongQuan.isError) return <BaoLoi loi={tongQuan.error} thuLai={() => tongQuan.refetch()} />
+  return (
+    <div className="glass max-w-xl rounded-[28px] p-6">
+      <p className="mb-4 font-display text-lg font-semibold">{tongQuan.data.coMatKhau ? 'Đổi mật khẩu' : 'Đặt mật khẩu'}</p>
+      <FormDoiMatKhau coMatKhau={tongQuan.data.coMatKhau} khiXong={() => queryClient.invalidateQueries({ queryKey: KHOA_TONG_QUAN })} />
+    </div>
   )
 }
 
@@ -265,7 +351,8 @@ function TabBaoHanh() {
 
 const CAC_TAB = [
   { ma: 'don', nhan: 'Đơn hàng', icon: Package },
-  { ma: 'ho-so', nhan: 'Hồ sơ', icon: UserRound },
+  { ma: 'ho-so', nhan: 'Thông tin', icon: UserRound },
+  { ma: 'mat-khau', nhan: 'Đổi mật khẩu', icon: KeyRound },
   { ma: 'dia-chi', nhan: 'Sổ địa chỉ', icon: MapPin },
   { ma: 'bao-hanh', nhan: 'Bảo hành', icon: ShieldCheck },
 ] as const
@@ -313,6 +400,7 @@ export function TaiKhoan() {
       <div className="mx-auto max-w-7xl px-6">
         {tab === 'don' && <TabDonHang />}
         {tab === 'ho-so' && <TabHoSo />}
+        {tab === 'mat-khau' && <TabMatKhau />}
         {tab === 'dia-chi' && <TabDiaChi />}
         {tab === 'bao-hanh' && <TabBaoHanh />}
       </div>

@@ -6,10 +6,15 @@ import com.guppyshop.identity.application.dto.KhachHangDtos.CapNhatHoSoCommand;
 import com.guppyshop.identity.application.dto.KhachHangDtos.DiaChiDto;
 import com.guppyshop.identity.application.dto.KhachHangDtos.HoSoDto;
 import com.guppyshop.identity.application.dto.KhachHangDtos.LuuDiaChiCommand;
+import com.guppyshop.identity.application.dto.KhachHangDtos.TongQuanKhachHangDto;
 import com.guppyshop.identity.application.mapper.NguoiDungMapper;
 import com.guppyshop.identity.domain.model.DiaChi;
+import com.guppyshop.identity.domain.model.LienKetMangXaHoi;
 import com.guppyshop.identity.domain.model.NguoiDung;
+import com.guppyshop.identity.domain.model.ThongKeMuaHang;
 import com.guppyshop.identity.domain.repository.DiaChiRepository;
+import com.guppyshop.identity.domain.repository.LichSuMuaHangReader;
+import com.guppyshop.identity.domain.repository.LienKetMangXaHoiRepository;
 import com.guppyshop.identity.domain.repository.NguoiDungRepository;
 import java.util.List;
 import org.springframework.stereotype.Service;
@@ -23,11 +28,28 @@ public class KhachHangUseCase {
     private final NguoiDungRepository nguoiDungRepository;
     private final DiaChiRepository diaChiRepository;
     private final NguoiDungMapper mapper;
+    private final LichSuMuaHangReader lichSuMuaHang;
+    private final LienKetMangXaHoiRepository lienKetRepository;
 
-    public KhachHangUseCase(NguoiDungRepository nguoiDungRepository, DiaChiRepository diaChiRepository, NguoiDungMapper mapper) {
+    public KhachHangUseCase(NguoiDungRepository nguoiDungRepository, DiaChiRepository diaChiRepository, NguoiDungMapper mapper,
+                            LichSuMuaHangReader lichSuMuaHang, LienKetMangXaHoiRepository lienKetRepository) {
         this.nguoiDungRepository = nguoiDungRepository;
         this.diaChiRepository = diaChiRepository;
         this.mapper = mapper;
+        this.lichSuMuaHang = lichSuMuaHang;
+        this.lienKetRepository = lienKetRepository;
+    }
+
+    /** Cùng số liệu admin thấy ở trang Khách hàng, để khách tự xem. */
+    @Transactional(readOnly = true)
+    public TongQuanKhachHangDto layTongQuan(Long khachHangId) {
+        NguoiDung khach = layKhachHang(khachHangId);
+        ThongKeMuaHang tk = lichSuMuaHang.thongKe(List.of(khachHangId)).getOrDefault(khachHangId, ThongKeMuaHang.TRONG);
+        var lienKet = lienKetRepository.findByNguoiDungId(khachHangId).stream()
+                .map(LienKetMangXaHoi::getNhaCungCap).distinct().sorted().toList();
+        return new TongQuanKhachHangDto(khach.getHoTen(), khach.getEmail(), khach.getSoDienThoai(), khach.getCreatedAt(),
+                khach.coMatKhau(), lienKet, tk.soDon(), tk.soDonHoanTat(), tk.soDonHuy(), tk.tongChiTieu(), tk.lanMuaCuoi(),
+                timDiaChi(khachHangId).size());
     }
 
     @Transactional(readOnly = true)

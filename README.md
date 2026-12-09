@@ -53,6 +53,8 @@ Trang quản trị nằm ở http://localhost:3000/quan-tri.
 
 Trang chủ có ba hàng sản phẩm lấy thẳng từ dữ liệu: *Cá mới về* (sản phẩm cá thêm gần nhất), *Được săn đón nhất* (điểm = số đã bán × 10 + lượt xem; mỗi trình duyệt tính một lượt xem cho mỗi sản phẩm trong một phiên) và *Đang giảm giá* (mức giảm cao nhất trước, ẩn khi không có sản phẩm nào giảm).
 
+Khách hàng đăng nhập vào **Tài khoản** để xem đơn, sổ địa chỉ, bảo hành; tab *Thông tin* hiện số đơn, tổng chi tiêu, mạng xã hội đã liên kết và cho sửa họ tên, SĐT; tab *Đổi mật khẩu* đổi mật khẩu (tài khoản tạo bằng Google/Facebook thì đặt mật khẩu lần đầu, không cần mật khẩu cũ).
+
 Tra cứu đơn mẫu: `GP24110931` / `0901234567`, `GP24110927` / `0912345678`, `GP24110899` / `0944777999`.
 
 Mã giảm giá mẫu: `GUPPY10`, `KHAITRUONG20` dùng được; `HETHAN15` đã hết hạn; `TAMDUNG5` đang tắt. Mặc định cổng thanh toán là giả lập, không nhận tiền thật; bật SePay theo mục dưới để nhận tiền thật.
@@ -134,6 +136,18 @@ Test giữ và trả tồn cần MySQL thật nên không chạy khi build image
 ```powershell
 docker run --rm --network guppy_default --env-file .env -v "${PWD}\backend:/app" -w /app maven:3.9-eclipse-temurin-21 mvn -B test "-Dgroups=tich-hop" "-DexcludedGroups=khong-co"
 ```
+
+## CI/CD (GitHub Actions)
+Tệp `.github/workflows/ci-cd.yml` chạy mỗi lần push hoặc mở PR vào `main`, xem kết quả ở tab **Actions** của repo:
+
+| Bước | Nội dung |
+|---|---|
+| Backend - unit test | `mvn -B test` |
+| Backend - test tích hợp | MySQL 8 tạm của CI, Flyway nạp dữ liệu mẫu, chạy nhóm test `tich-hop` |
+| Frontend | `npm ci` rồi `npm run build` (kiểm tra TypeScript và build Vite) |
+| Docker | Build image backend, frontend; chỉ chạy khi ba bước trên đều qua |
+
+Khi push lên `main` và mọi bước đều qua, image được đẩy lên GitHub Container Registry: `ghcr.io/trungnguyen410/guppy-lumiere-backend` và `ghcr.io/trungnguyen410/guppy-lumiere-frontend`, tag `latest` và mã commit. Test lỗi thì báo cáo surefire được lưu thành artifact của lần chạy. Chạy tay: tab Actions → CI/CD → *Run workflow*.
 
 ## Xử lý sự cố
 - **Backend báo sai checksum Flyway:** file migration đã bị sửa sau khi CSDL được tạo. Chạy `docker compose down -v` rồi `docker compose up -d --build`. Lệnh này xóa toàn bộ dữ liệu MySQL của dự án.

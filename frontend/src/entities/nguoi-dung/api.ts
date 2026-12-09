@@ -1,6 +1,6 @@
 import { axiosClient } from '@/shared/api/axiosClient'
 import type { ApiResponse } from '@/shared/types/ApiResponse'
-import type { CauHinhMangXaHoi, DangKy, DiaChi, HoSo, LuuDiaChi, NhaCungCapMangXaHoi, PhienDangNhap, VaiTro } from './model'
+import type { CauHinhMangXaHoi, DangKy, DiaChi, HoSo, LuuDiaChi, NhaCungCapMangXaHoi, PhienDangNhap, TongQuanKhachHang, VaiTro } from './model'
 
 export async function dangNhap(tenDangNhap: string, matKhau: string): Promise<PhienDangNhap> {
   const { data } = await axiosClient.post<ApiResponse<PhienDangNhap>>('/auth/dang-nhap', { tenDangNhap, matKhau })
@@ -30,6 +30,11 @@ export async function layHoSo(): Promise<HoSo> {
 
 export async function capNhatHoSo(duLieu: { hoTen: string; soDienThoai: string }): Promise<HoSo> {
   const { data } = await axiosClient.put<ApiResponse<HoSo>>('/khach-hang/ho-so', duLieu)
+  return data.duLieu
+}
+
+export async function layTongQuanKhachHang(): Promise<TongQuanKhachHang> {
+  const { data } = await axiosClient.get<ApiResponse<TongQuanKhachHang>>('/khach-hang/tong-quan')
   return data.duLieu
 }
 

@@ -28,6 +28,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 /**
  * Chạy với MySQL thật (cần CSDL seed sẵn), xem lệnh trong README.
  * Mỗi test tự rollback hoặc tự dọn nên có thể chạy trên CSDL dev.
+ * Mã đơn test dùng dải GP99xxxxxx để đúng ràng buộc ck_don_hang_ma (GP + 8 số) mà không trùng mã đơn thật.
  */
 @Tag("tich-hop")
 @SpringBootTest
@@ -79,7 +80,7 @@ class GiuTraTonIntegrationTest {
         trongTransactionRollback(() -> {
             Long sp = idSanPham(SP_FULL_GOLD);
             Long pk = idSanPham(PK_CAM);
-            Long don = taoDon("TEST-1");
+            Long don = taoDon("GP99000001");
             int tonPkBanDau = tonPhuKien(pk);
             Map<String, Object> tonBanDau = ton("LO-2410-FG");
             List<DongDonHang> dong = List.of(
@@ -87,20 +88,20 @@ class GiuTraTonIntegrationTest {
                     new DongDonHang(sp, DonViBan.LO_CA_BOT, GioiTinh.KHONG_AP_DUNG, 1),
                     new DongDonHang(pk, null, GioiTinh.KHONG_AP_DUNG, 3));
 
-            publisher.publishEvent(new DonHangDaTaoEvent(don, "TEST-1", dong));
+            publisher.publishEvent(new DonHangDaTaoEvent(don, "GP99000001", dong));
             entityManager.flush();
             assertThat(ton("LO-2410-FG")).containsEntry("so_duc", 22).containsEntry("so_cai", 27).containsEntry("so_ca_bot", 110);
             assertThat(tonPhuKien(pk)).isEqualTo(tonPkBanDau - 3);
             assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM bien_dong_kho WHERE don_hang_id = ? AND loai = 'BAN'", Integer.class, don)).isEqualTo(2);
 
-            publisher.publishEvent(new DonHangDaHuyEvent(don, "TEST-1", null, dong));
+            publisher.publishEvent(new DonHangDaHuyEvent(don, "GP99000001", null, dong));
             entityManager.flush();
             entityManager.clear();
             assertThat(ton("LO-2410-FG")).isEqualTo(tonBanDau);
             assertThat(tonPhuKien(pk)).isEqualTo(tonPkBanDau);
 
             // Phát lại sự kiện hủy không được trả thêm
-            publisher.publishEvent(new DonHangDaHuyEvent(don, "TEST-1", null, dong));
+            publisher.publishEvent(new DonHangDaHuyEvent(don, "GP99000001", null, dong));
             entityManager.flush();
             assertThat(ton("LO-2410-FG")).isEqualTo(tonBanDau);
             assertThat(tonPhuKien(pk)).isEqualTo(tonPkBanDau);
@@ -110,9 +111,9 @@ class GiuTraTonIntegrationTest {
     @Test
     void khongDuTonThiBaoLoi() {
         trongTransactionRollback(() -> {
-            Long don = taoDon("TEST-2");
+            Long don = taoDon("GP99000002");
             List<DongDonHang> dong = List.of(new DongDonHang(idSanPham(SP_FULL_GOLD), DonViBan.CON_LE, GioiTinh.DUC, 999));
-            assertThatThrownBy(() -> publisher.publishEvent(new DonHangDaTaoEvent(don, "TEST-2", dong)))
+            assertThatThrownBy(() -> publisher.publishEvent(new DonHangDaTaoEvent(don, "GP99000002", dong)))
                     .isInstanceOf(BusinessException.class);
         });
     }
@@ -120,9 +121,9 @@ class GiuTraTonIntegrationTest {
     @Test
     void phuKienKhongDuHangThiBaoLoi() {
         trongTransactionRollback(() -> {
-            Long don = taoDon("TEST-3");
+            Long don = taoDon("GP99000003");
             List<DongDonHang> dong = List.of(new DongDonHang(idSanPham("thuoc-xanh-methylen-20ml"), null, GioiTinh.KHONG_AP_DUNG, 1));
-            assertThatThrownBy(() -> publisher.publishEvent(new DonHangDaTaoEvent(don, "TEST-3", dong)))
+            assertThatThrownBy(() -> publisher.publishEvent(new DonHangDaTaoEvent(don, "GP99000003", dong)))
                     .isInstanceOf(BusinessException.class);
         });
     }
@@ -135,7 +136,7 @@ class GiuTraTonIntegrationTest {
         assertThat(tonBanDau).containsEntry("so_duc", 3);
         List<Long> cacDon = new ArrayList<>();
         for (int i = 0; i < 8; i++) {
-            cacDon.add(taoDon("TEST-DT-" + i));
+            cacDon.add(taoDon("GP9900010" + i));
         }
         ExecutorService pool = Executors.newFixedThreadPool(8);
         CountDownLatch batDau = new CountDownLatch(1);
@@ -143,7 +144,7 @@ class GiuTraTonIntegrationTest {
             List<Future<Boolean>> ketQua = new ArrayList<>();
             for (int i = 0; i < cacDon.size(); i++) {
                 Long don = cacDon.get(i);
-                String ma = "TEST-DT-" + i;
+                String ma = "GP9900010" + i;
                 ketQua.add(pool.submit(() -> {
                     batDau.await();
                     try {
@@ -165,8 +166,8 @@ class GiuTraTonIntegrationTest {
         } finally {
             pool.shutdownNow();
             // Dọn dữ liệu đã commit để CSDL trở về như ban đầu
-            jdbc.update("DELETE FROM bien_dong_kho WHERE don_hang_id IN (SELECT id FROM don_hang WHERE ma_don LIKE 'TEST-DT-%')");
-            jdbc.update("DELETE FROM don_hang WHERE ma_don LIKE 'TEST-DT-%'");
+            jdbc.update("DELETE FROM bien_dong_kho WHERE don_hang_id IN (SELECT id FROM don_hang WHERE ma_don LIKE 'GP9900010_')");
+            jdbc.update("DELETE FROM don_hang WHERE ma_don LIKE 'GP9900010_'");
             jdbc.update("UPDATE lo_ca SET so_duc = ? WHERE ma_lo = 'LO-2409-RD'", tonBanDau.get("so_duc"));
         }
     }

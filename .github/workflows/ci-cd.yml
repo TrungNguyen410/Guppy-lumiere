@@ -1,0 +1,161 @@
+# CI: mỗi lần push hoặc mở PR vào main đều chạy unit test backend, test tích hợp với MySQL thật,
+# build frontend (kiểm tra TypeScript) và build Docker image.
+# CD: push lên main mà mọi bước đều qua thì đẩy image backend, frontend lên GitHub Container Registry.
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# Push mới lên cùng nhánh thì hủy lần chạy cũ còn dở
+concurrency:
+  group: ci-cd-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend-unit:
+    name: Backend - unit test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - name: Chạy unit test
+        run: mvn -B test
+      - name: Lưu báo cáo test khi lỗi
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bao-cao-unit-test
+          path: backend/target/surefire-reports/
+
+  backend-tich-hop:
+    name: Backend - test tích hợp (MySQL)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      # MySQL 8 mặc định utf8mb4_0900_ai_ci, giống docker-compose.yml
+      mysql:
+        image: mysql:8
+        env:
+          MYSQL_ROOT_PASSWORD: root-ci
+          MYSQL_DATABASE: guppy
+          MYSQL_USER: guppy
+          MYSQL_PASSWORD: guppy-ci
+          TZ: Asia/Ho_Chi_Minh
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -proot-ci --silent"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 30
+          --health-start-period 20s
+    # Chỉ là CSDL tạm của CI, không phải bí mật thật
+    env:
+      DB_URL: jdbc:mysql://127.0.0.1:3306/guppy?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Ho_Chi_Minh
+      DB_USER: guppy
+      DB_PASS: guppy-ci
+      JWT_SECRET: chuoi-bi-mat-chi-dung-cho-ci-it-nhat-32-ky-tu
+      TZ: Asia/Ho_Chi_Minh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      # Flyway tạo bảng và nạp dữ liệu mẫu khi Spring khởi động trong test
+      - name: Chạy test tích hợp
+        run: mvn -B test "-Dgroups=tich-hop" "-DexcludedGroups=khong-co"
+      - name: Lưu báo cáo test khi lỗi
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bao-cao-test-tich-hop
+          path: backend/target/surefire-reports/
+
+  frontend:
+    name: Frontend - kiểm tra kiểu và build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      # tsc --noEmit rồi vite build
+      - run: npm run build
+
+  docker:
+    name: Docker - build và phát hành image
+    needs: [backend-unit, backend-tich-hop, frontend]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      # Chỉ phát hành khi push lên main; PR chỉ build để kiểm tra Dockerfile
+      PHAT_HANH: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Đặt tên image (GHCR yêu cầu chữ thường)
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/guppy-lumiere" >> "$GITHUB_ENV"
+      - uses: docker/setup-buildx-action@v3
+      - name: Đăng nhập GitHub Container Registry
+        if: env.PHAT_HANH == 'true'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build backend
+        uses: docker/build-push-action@v6
+        with:
+          context: backend
+          push: ${{ env.PHAT_HANH == 'true' }}
+          tags: |
+            ${{ env.IMAGE }}-backend:latest
+            ${{ env.IMAGE }}-backend:${{ github.sha }}
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,mode=max,scope=backend
+      - name: Build frontend
+        uses: docker/build-push-action@v6
+        with:
+          context: frontend
+          push: ${{ env.PHAT_HANH == 'true' }}
+          tags: |
+            ${{ env.IMAGE }}-frontend:latest
+            ${{ env.IMAGE }}-frontend:${{ github.sha }}
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
+      - name: Tóm tắt
+        run: |
+          if [ "$PHAT_HANH" = "true" ]; then
+            echo "Đã phát hành \`$IMAGE-backend:${GITHUB_SHA}\` và \`$IMAGE-frontend:${GITHUB_SHA}\` (kèm tag latest)." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Build image thành công (PR nên không phát hành)." >> "$GITHUB_STEP_SUMMARY"
+          fi

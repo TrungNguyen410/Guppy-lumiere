@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ImagePlus, KeyRound, Store, Trash2, UserRound } from 'lucide-react'
-import { useEffect, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
+import { useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 import { KHOA_CAI_DAT, luuCaiDat, useCaiDat, type CaiDatCuaHang } from '@/entities/cai-dat/api'
-import { capNhatTaiKhoan, doiMatKhau, layTaiKhoan, type TaiKhoan } from '@/entities/nguoi-dung/api'
+import { capNhatTaiKhoan, layTaiKhoan, type TaiKhoan } from '@/entities/nguoi-dung/api'
 import { usePhienStore } from '@/entities/nguoi-dung/phien'
+import { FormDoiMatKhau } from '@/features/doi-mat-khau/FormDoiMatKhau'
 import { LOI_SDT, MAU_SDT } from '@/shared/lib/soDienThoai'
 import { Button } from '@/shared/ui/Button'
 import { Input, Truong } from '@/shared/ui/Input'
@@ -204,52 +205,6 @@ function FormHoSo({ taiKhoan }: { taiKhoan: TaiKhoan }) {
   )
 }
 
-function FormDoiMatKhau({ coMatKhau }: { coMatKhau: boolean }) {
-  const [hienTai, setHienTai] = useState('')
-  const [moi, setMoi] = useState('')
-  const [nhapLai, setNhapLai] = useState('')
-  const [daDoi, setDaDoi] = useState<string | null>(null)
-  const khongKhop = nhapLai.length > 0 && moi !== nhapLai
-  const doi = useMutation({
-    mutationFn: () => doiMatKhau({ matKhauHienTai: coMatKhau ? hienTai : undefined, matKhauMoi: moi }),
-    onSuccess: () => {
-      setHienTai('')
-      setMoi('')
-      setNhapLai('')
-      setDaDoi('Đã đổi mật khẩu. Lần đăng nhập sau dùng mật khẩu mới.')
-    },
-  })
-  useEffect(() => {
-    if (hienTai || moi || nhapLai) setDaDoi(null)
-  }, [hienTai, moi, nhapLai])
-  return (
-    <form
-      className="space-y-4"
-      onSubmit={(su) => {
-        su.preventDefault()
-        if (!khongKhop) doi.mutate()
-      }}
-    >
-      {coMatKhau && (
-        <Truong nhan="Mật khẩu hiện tại *">
-          <Input required type="password" autoComplete="current-password" maxLength={72} value={hienTai} onChange={(su) => setHienTai(su.target.value)} />
-        </Truong>
-      )}
-      <Truong nhan="Mật khẩu mới *" goiY="8–72 ký tự, không dấu">
-        <Input required type="password" autoComplete="new-password" minLength={8} maxLength={72} pattern="[\x00-\x7F]*" title="Mật khẩu không dùng ký tự có dấu" value={moi} onChange={(su) => setMoi(su.target.value)} />
-      </Truong>
-      <Truong nhan="Nhập lại mật khẩu mới *" loi={khongKhop ? 'Hai mật khẩu chưa khớp' : undefined}>
-        <Input required type="password" autoComplete="new-password" maxLength={72} value={nhapLai} onChange={(su) => setNhapLai(su.target.value)} />
-      </Truong>
-      <LoiThaoTac loi={doi.error} />
-      <ThongBaoThanhCong noiDung={daDoi} />
-      <Button type="submit" disabled={doi.isPending || khongKhop}>
-        {doi.isPending ? 'Đang đổi…' : 'Đổi mật khẩu'}
-      </Button>
-    </form>
-  )
-}
-
 /** Admin sửa thông tin cửa hàng; mọi nhân sự sửa hồ sơ và mật khẩu của chính mình. */
 export function CaiDat() {
   const laAdmin = usePhienStore((s) => s.phien?.vaiTro === 'ADMIN')
@@ -276,7 +231,7 @@ export function CaiDat() {
             {taiKhoan.data && <FormHoSo key={taiKhoan.data.id} taiKhoan={taiKhoan.data} />}
           </KhoiCaiDat>
           <KhoiCaiDat icon={KeyRound} tieuDe="Đổi mật khẩu" moTa="Nên đổi mật khẩu mẫu ngay khi đưa vào dùng thật.">
-            {taiKhoan.data && <FormDoiMatKhau coMatKhau={taiKhoan.data.coMatKhau} />}
+            {taiKhoan.data && <FormDoiMatKhau coMatKhau={taiKhoan.data.coMatKhau} khiXong={() => taiKhoan.refetch()} />}
           </KhoiCaiDat>
         </div>
       </div>

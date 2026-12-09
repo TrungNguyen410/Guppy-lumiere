@@ -30,6 +30,22 @@ export interface HoSo {
   soDienThoai: string | null
 }
 
+/** Khớp TongQuanKhachHangDto: thông tin và số liệu mua hàng của khách đang đăng nhập. */
+export interface TongQuanKhachHang {
+  hoTen: string
+  email: string
+  soDienThoai: string | null
+  ngayDangKy: string
+  coMatKhau: boolean
+  lienKet: NhaCungCapMangXaHoi[]
+  soDon: number
+  soDonHoanTat: number
+  soDonHuy: number
+  tongChiTieu: number
+  lanMuaCuoi: string | null
+  soDiaChi: number
+}
+
 export interface DiaChi {
   id: number
   hoTenNhan: string

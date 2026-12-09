@@ -4,6 +4,7 @@ import com.guppyshop.common.config.NguoiDungXacThuc;
 import com.guppyshop.common.response.ApiResponse;
 import com.guppyshop.identity.application.dto.KhachHangDtos.DiaChiDto;
 import com.guppyshop.identity.application.dto.KhachHangDtos.HoSoDto;
+import com.guppyshop.identity.application.dto.KhachHangDtos.TongQuanKhachHangDto;
 import com.guppyshop.identity.application.usecase.KhachHangUseCase;
 import com.guppyshop.identity.presentation.request.KhachHangRequests.CapNhatHoSoRequest;
 import com.guppyshop.identity.presentation.request.KhachHangRequests.LuuDiaChiRequest;
@@ -41,6 +42,14 @@ public class KhachHangController {
     @GetMapping("/ho-so")
     public ApiResponse<HoSoDto> layHoSo(@Parameter(hidden = true) @AuthenticationPrincipal NguoiDungXacThuc nguoiDung) {
         return ApiResponse.ok(khachHangUseCase.layHoSo(nguoiDung.id()));
+    }
+
+    @Operation(summary = "Thông tin tài khoản và số liệu mua hàng", description = "Số đơn, tổng chi tiêu, mạng xã hội đã liên kết")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Thành công")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Chưa đăng nhập")
+    @GetMapping("/tong-quan")
+    public ApiResponse<TongQuanKhachHangDto> tongQuan(@Parameter(hidden = true) @AuthenticationPrincipal NguoiDungXacThuc nguoiDung) {
+        return ApiResponse.ok(khachHangUseCase.layTongQuan(nguoiDung.id()));
     }
 
     @Operation(summary = "Cập nhật hồ sơ")

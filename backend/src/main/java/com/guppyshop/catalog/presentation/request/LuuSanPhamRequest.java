@@ -61,13 +61,16 @@ public sealed interface LuuSanPhamRequest {
             @NotNull(message = "Chưa nhập pH thấp nhất") BigDecimal phMin,
             @NotNull(message = "Chưa nhập pH cao nhất") BigDecimal phMax,
             @NotBlank(message = "Độ cứng không được trống") @Size(max = 20) String doCung,
-            @NotEmpty(message = "Phải có ít nhất một mức giá") List<@Valid MucGiaRequest> bangGia) implements LuuSanPhamRequest {
+            @NotEmpty(message = "Phải có ít nhất một mức giá") List<@Valid MucGiaRequest> bangGia,
+            @Schema(description = "Phần trăm giảm cho mọi đơn vị bán, bỏ trống là 0", example = "15")
+            @Min(value = 0, message = "Mức giảm không được âm") @Max(value = 90, message = "Mức giảm tối đa 90%") Integer phanTramGiam) implements LuuSanPhamRequest {
 
         @Override
         public LuuSanPhamCommand sangLenh() {
             List<MucGiaCommand> gia = bangGia.stream().map(m -> new MucGiaCommand(m.donVi(), m.gioiTinh(), m.gia())).toList();
             return new LuuCaGuppyCommand(ten, moTa, nhan == null ? Set.of() : nhan, dongCaId, kieuDuoi, mauSac, thuanChung,
-                    kichThuoc, tuoiTuan, soConMoiLo, nhietDoMin, nhietDoMax, phMin, phMax, doCung, gia);
+                    kichThuoc, tuoiTuan, soConMoiLo, nhietDoMin, nhietDoMax, phMin, phMax, doCung, gia,
+                    phanTramGiam == null ? 0 : phanTramGiam);
         }
     }
 
@@ -78,11 +81,14 @@ public sealed interface LuuSanPhamRequest {
             Set<NhanSanPham> nhan,
             @NotNull(message = "Chưa chọn loại phụ kiện") LoaiPhuKien loaiPhuKien,
             @NotNull(message = "Chưa nhập giá") @DecimalMin(value = "1", message = "Giá phải lớn hơn 0") BigDecimal gia,
-            @Min(value = 0, message = "Tồn kho không được âm") int tonKho) implements LuuSanPhamRequest {
+            @Min(value = 0, message = "Tồn kho không được âm") int tonKho,
+            @Schema(description = "Phần trăm giảm, bỏ trống là 0", example = "10")
+            @Min(value = 0, message = "Mức giảm không được âm") @Max(value = 90, message = "Mức giảm tối đa 90%") Integer phanTramGiam) implements LuuSanPhamRequest {
 
         @Override
         public LuuSanPhamCommand sangLenh() {
-            return new LuuPhuKienCommand(ten, moTa, nhan == null ? Set.of() : nhan, loaiPhuKien, gia, tonKho);
+            return new LuuPhuKienCommand(ten, moTa, nhan == null ? Set.of() : nhan, loaiPhuKien, gia, tonKho,
+                    phanTramGiam == null ? 0 : phanTramGiam);
         }
     }
 }

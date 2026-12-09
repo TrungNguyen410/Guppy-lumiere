@@ -29,6 +29,15 @@ services:
       DB_USER: ${DB_USER}
       DB_PASS: ${DB_PASS}
       JWT_SECRET: ${JWT_SECRET:?Thiếu JWT_SECRET trong .env}
+      # Đăng nhập mạng xã hội và SePay đều tùy chọn, bỏ trống thì tắt
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      FACEBOOK_APP_ID: ${FACEBOOK_APP_ID:-}
+      FACEBOOK_APP_SECRET: ${FACEBOOK_APP_SECRET:-}
+      SEPAY_BAT: ${SEPAY_BAT:-false}
+      SEPAY_API_KEY: ${SEPAY_API_KEY:-}
+      SEPAY_NGAN_HANG: ${SEPAY_NGAN_HANG:-}
+      SEPAY_SO_TAI_KHOAN: ${SEPAY_SO_TAI_KHOAN:-}
+      SEPAY_CHU_TAI_KHOAN: ${SEPAY_CHU_TAI_KHOAN:-}
       TZ: Asia/Ho_Chi_Minh
     ports:
       - "8080:8080"
@@ -44,13 +53,15 @@ services:
     depends_on:
       - backend
 
-  # Tùy chọn, chỉ chạy khi thêm --profile tuy-chon
+  # Chạy cùng các dịch vụ khác. Trước đây đặt trong profile nên "docker compose down" không gỡ container này,
+  # mạng cũ bị xóa và lần chạy sau báo "network ... not found".
   phpmyadmin:
-    image: phpmyadmin:latest
-    profiles: ["tuy-chon"]
+    image: phpmyadmin:5.2
     restart: unless-stopped
     environment:
       PMA_HOST: mysql
+      PMA_PORT: 3306
+      UPLOAD_LIMIT: 64M
     ports:
       - "8081:80"
     depends_on:

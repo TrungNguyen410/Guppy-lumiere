@@ -44,6 +44,36 @@ class ThanhToanTest {
     }
 
     @Test
+    void chuyenKhoanDuTienThiTuGhiNhan() {
+        ThanhToan chuyenKhoan = tao(PhuongThucThanhToan.CHUYEN_KHOAN);
+
+        assertThat(chuyenKhoan.doiSoat(BigDecimal.TEN, false)).isEqualTo(KetQuaDoiSoat.DA_GHI_NHAN);
+        assertThat(chuyenKhoan.getTrangThai()).isEqualTo(TrangThaiThanhToan.DA_THANH_TOAN);
+        assertThat(chuyenKhoan.getDaTraLuc()).isNotNull();
+        // Cổng gửi giao dịch thứ hai cho cùng đơn: không ghi nhận lần nữa
+        assertThat(chuyenKhoan.doiSoat(BigDecimal.TEN, false)).isEqualTo(KetQuaDoiSoat.DA_THANH_TOAN_TRUOC);
+    }
+
+    @Test
+    void chuyenKhoanThieuTienHoacDonHuyThiKhongGhiNhan() {
+        ThanhToan thieu = tao(PhuongThucThanhToan.CHUYEN_KHOAN);
+        ThanhToan daHuy = tao(PhuongThucThanhToan.CHUYEN_KHOAN);
+
+        assertThat(thieu.doiSoat(BigDecimal.ONE, false)).isEqualTo(KetQuaDoiSoat.THIEU_TIEN);
+        assertThat(daHuy.doiSoat(BigDecimal.TEN, true)).isEqualTo(KetQuaDoiSoat.DON_DA_HUY);
+        assertThat(thieu.getTrangThai()).isEqualTo(TrangThaiThanhToan.CHUA_THANH_TOAN);
+        assertThat(daHuy.getTrangThai()).isEqualTo(TrangThaiThanhToan.CHUA_THANH_TOAN);
+    }
+
+    @Test
+    void codKhongTuGhiNhanTienChuyenKhoan() {
+        ThanhToan cod = tao(PhuongThucThanhToan.COD);
+
+        assertThat(cod.doiSoat(BigDecimal.TEN, false)).isEqualTo(KetQuaDoiSoat.DON_COD);
+        assertThat(cod.getTrangThai()).isEqualTo(TrangThaiThanhToan.CHUA_THANH_TOAN);
+    }
+
+    @Test
     void codDuocTinhDaTraKhiDonHoanTat() {
         ThanhToan cod = tao(PhuongThucThanhToan.COD);
 

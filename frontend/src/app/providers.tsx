@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import { RouterProvider } from 'react-router-dom'
 import { router } from '@/app/router'
 import { usePhienStore } from '@/app/store'
+import { DongBoFavicon } from '@/entities/cai-dat/ui/LogoCuaHang'
 import { datXuLyHetPhien } from '@/shared/api/axiosClient'
 
 const queryClient = new QueryClient({
@@ -20,6 +21,7 @@ export function Providers() {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <DongBoFavicon />
       <RouterProvider router={router} />
     </QueryClientProvider>
   )

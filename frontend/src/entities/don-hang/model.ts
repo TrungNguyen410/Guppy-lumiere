@@ -30,6 +30,8 @@ export interface ThanhToan {
   nganHang: string | null
   soTaiKhoan: string | null
   chuTaiKhoan: string | null
+  /** Ảnh VietQR thật khi bật SePay; null với cổng giả lập. */
+  duongDanQr: string | null
   soTienHoan: number | null
 }
 

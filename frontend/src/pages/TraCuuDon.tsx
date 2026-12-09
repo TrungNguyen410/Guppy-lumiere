@@ -89,12 +89,17 @@ function KetQuaDon({ don, sdt, lamMoi }: { don: DonHang; sdt: string; lamMoi: ()
             <p className="rounded-2xl bg-kelp/10 p-3 text-xs text-kelp">Đã hoàn {formatTien(thanhToan!.soTienHoan!)} cho khách</p>
           )}
           {choChuyenKhoan && (
-            <p className="flex gap-2 rounded-2xl bg-aqua/5 p-3 text-xs">
-              <Landmark className="h-4 w-4 shrink-0 text-aqua" />
+            <div className="flex gap-3 rounded-2xl bg-aqua/5 p-3 text-xs">
+              {thanhToan.duongDanQr ? (
+                <img src={thanhToan.duongDanQr} alt={`Mã VietQR cho đơn ${don.maDon}`} className="h-28 w-28 shrink-0 rounded-lg bg-white p-1" />
+              ) : (
+                <Landmark className="h-4 w-4 shrink-0 text-aqua" />
+              )}
               <span>
                 {thanhToan.nganHang} {thanhToan.soTaiKhoan}, {thanhToan.chuTaiKhoan}. Nội dung: <b className="text-sun">{thanhToan.noiDungChuyenKhoan}</b>
+                {thanhToan.duongDanQr && <span className="mt-1 block text-slate-400">Đơn tự chuyển sang đã thanh toán vài giây sau khi tiền về.</span>}
               </span>
-            </p>
+            </div>
           )}
           {don.khachDuocHuy && (
             <Button kieu="nguyHiem" coNut="nho" className="w-full" disabled={huy.isPending} onClick={() => huy.mutate()}>

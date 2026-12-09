@@ -11,6 +11,7 @@ import { gopGioSauDangNhap } from '@/entities/gio-hang/api'
 import { dangKy, dangNhap } from '@/entities/nguoi-dung/api'
 import { laNhanSu, type PhienDangNhap } from '@/entities/nguoi-dung/model'
 import { usePhienStore } from '@/entities/nguoi-dung/phien'
+import { NutMangXaHoi } from '@/features/dang-nhap/NutMangXaHoi'
 import { cn } from '@/shared/lib/cn'
 import { DUONG_DAN } from '@/shared/lib/duongDan'
 import { Button } from '@/shared/ui/Button'
@@ -83,6 +84,7 @@ function FormDangNhap() {
   const {
     register,
     handleSubmit,
+    getValues,
     formState: { errors },
   } = useForm<DuLieuDangNhap>({ resolver: zodResolver(luocDoDangNhap), defaultValues: { tenDangNhap: '', matKhau: '', ghiNho: false } })
   const thaoTac = useMutation({
@@ -107,6 +109,7 @@ function FormDangNhap() {
       <Button type="submit" coNut="lon" className="mt-2 w-full" disabled={thaoTac.isPending}>
         {thaoTac.isPending ? 'Đang đăng nhập…' : 'Đăng nhập'}
       </Button>
+      <NutMangXaHoi khiThanhCong={(phien) => hoanTat(phien, getValues('ghiNho'))} />
       <p className="pt-2 text-center text-xs text-slate-500">Giỏ hàng khách vãng lai sẽ được gộp vào tài khoản sau khi đăng nhập.</p>
     </form>
   )
@@ -135,6 +138,8 @@ function FormDangKy() {
       <Button type="submit" coNut="lon" className="mt-2 w-full" disabled={thaoTac.isPending}>
         {thaoTac.isPending ? 'Đang tạo tài khoản…' : 'Đăng ký'}
       </Button>
+      <NutMangXaHoi khiThanhCong={(phien) => hoanTat(phien, true)} />
+      <p className="text-center text-xs text-slate-500">Đăng ký bằng Google/Facebook không cần mật khẩu; bổ sung số điện thoại trong trang Tài khoản.</p>
     </form>
   )
 }

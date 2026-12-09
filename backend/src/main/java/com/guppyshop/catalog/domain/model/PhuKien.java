@@ -21,7 +21,7 @@ import lombok.NoArgsConstructor;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
-/** Thức ăn, bể, lọc, thuốc: một giá duy nhất, tồn kho ngay trên sản phẩm. */
+/** Thức ăn, bể, lọc, thuốc: một giá gốc duy nhất (trước giảm), tồn kho ngay trên sản phẩm. */
 @Getter
 @Entity
 @Table(name = "phu_kien")
@@ -57,7 +57,12 @@ public class PhuKien extends SanPham {
         if (soLuong <= 0) {
             throw new BusinessException("Số lượng phải lớn hơn 0");
         }
-        return gia.multiply(BigDecimal.valueOf(soLuong));
+        return apDungGiam(gia).multiply(BigDecimal.valueOf(soLuong));
+    }
+
+    @Override
+    public BigDecimal giaGocThapNhat() {
+        return gia;
     }
 
     @Override
@@ -98,6 +103,6 @@ public class PhuKien extends SanPham {
         this.loaiPhuKien = loaiPhuKien;
         this.gia = gia;
         this.tonKho = tonKho;
-        datGiaThapNhat(gia);
+        datGiaThapNhat(apDungGiam(gia));
     }
 }

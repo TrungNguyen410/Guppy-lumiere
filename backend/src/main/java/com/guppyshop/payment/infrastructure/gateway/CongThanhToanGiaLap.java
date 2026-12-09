@@ -1,6 +1,7 @@
 package com.guppyshop.payment.infrastructure.gateway;
 
 import com.guppyshop.payment.domain.model.CongThanhToan;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 /**
@@ -8,6 +9,7 @@ import org.springframework.stereotype.Component;
  * Số tài khoản lấy theo thiết kế chỉ để hiển thị minh họa.
  */
 @Component
+@ConditionalOnProperty(prefix = "app.sepay", name = "bat", havingValue = "false", matchIfMissing = true)
 class CongThanhToanGiaLap implements CongThanhToan {
 
     private static final ThongTinChuyenKhoan TAI_KHOAN =

@@ -15,6 +15,14 @@ export interface DangKy {
   matKhau: string
 }
 
+export type NhaCungCapMangXaHoi = 'GOOGLE' | 'FACEBOOK'
+
+/** Mã công khai để hiện nút; null là cửa hàng chưa cấu hình. */
+export interface CauHinhMangXaHoi {
+  googleClientId: string | null
+  facebookAppId: string | null
+}
+
 export interface HoSo {
   id: number
   hoTen: string

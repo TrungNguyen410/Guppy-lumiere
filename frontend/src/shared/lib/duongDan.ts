@@ -17,4 +17,5 @@ export const DUONG_DAN = {
   quanTriSanPham: '/quan-tri/san-pham',
   quanTriKhuyenMai: '/quan-tri/khuyen-mai',
   quanTriTaiKhoan: '/quan-tri/tai-khoan',
+  quanTriCaiDat: '/quan-tri/cai-dat',
 } as const

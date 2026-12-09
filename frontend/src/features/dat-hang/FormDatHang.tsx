@@ -29,7 +29,7 @@ type DuLieu = z.infer<typeof luocDo>
 
 const CAC_PHUONG_THUC: { ma: PhuongThucThanhToan; icon: typeof Banknote; ten: string; moTa: string }[] = [
   { ma: 'COD', icon: Banknote, ten: 'Thanh toán khi nhận (COD)', moTa: 'Kiểm tra cá còn khỏe rồi mới trả tiền' },
-  { ma: 'CHUYEN_KHOAN', icon: Landmark, ten: 'Chuyển khoản ngân hàng', moTa: 'Quét mã QR, nhân viên xác nhận khi nhận được tiền' },
+  { ma: 'CHUYEN_KHOAN', icon: Landmark, ten: 'Chuyển khoản ngân hàng', moTa: 'Quét mã QR, đơn được ghi nhận thanh toán khi tiền về' },
 ]
 
 interface Props {

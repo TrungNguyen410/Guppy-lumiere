@@ -1,5 +1,6 @@
 package com.guppyshop.identity.application.dto;
 
+import com.guppyshop.identity.domain.model.NhaCungCapMangXaHoi;
 import com.guppyshop.identity.domain.model.VaiTro;
 import io.swagger.v3.oas.annotations.media.Schema;
 
@@ -13,6 +14,15 @@ public final class XacThucDtos {
     }
 
     public record DangNhapCommand(String tenDangNhap, String matKhau) {
+    }
+
+    public record DangNhapMangXaHoiCommand(NhaCungCapMangXaHoi nhaCungCap, String token) {
+    }
+
+    @Schema(description = "Mã công khai để hiện nút Google/Facebook; null là cửa hàng chưa bật")
+    public record CauHinhMangXaHoiDto(
+            @Schema(description = "OAuth client id của Google Identity Services") String googleClientId,
+            @Schema(description = "App id của Facebook Login") String facebookAppId) {
     }
 
     @Schema(description = "Phiên đăng nhập")

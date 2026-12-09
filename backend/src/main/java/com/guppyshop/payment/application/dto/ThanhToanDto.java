@@ -16,5 +16,6 @@ public record ThanhToanDto(
         String noiDungChuyenKhoan,
         String nganHang,
         String soTaiKhoan,
-        String chuTaiKhoan) {
+        String chuTaiKhoan,
+        @Schema(description = "Ảnh VietQR đã điền số tiền và nội dung; null khi dùng cổng giả lập") String duongDanQr) {
 }

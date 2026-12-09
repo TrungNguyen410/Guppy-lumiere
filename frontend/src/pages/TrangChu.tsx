@@ -1,9 +1,9 @@
 import { motion, useScroll, useTransform } from 'framer-motion'
 import { ArrowRight, ClipboardCheck, Droplets, MousePointer2, PackageCheck, ShieldCheck, Sparkles, Thermometer, Truck } from 'lucide-react'
-import { useRef } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useDanhSachSanPham, useDongCa } from '@/entities/san-pham/api'
-import { BANG_MAU_BE_CA, bangMauCua, type BangMau, type KieuDuoi } from '@/entities/san-pham/model'
+import { BANG_MAU_BE_CA, bangMauCua, type BangMau, type BoLocSanPham, type KieuDuoi } from '@/entities/san-pham/model'
 import { CardCa } from '@/entities/san-pham/ui/CardCa'
 import { CaSvg } from '@/entities/san-pham/ui/CaSvg'
 import { NutThemNhanh } from '@/features/them-vao-gio/NutThemNhanh'
@@ -131,22 +131,81 @@ function KhuDongCa() {
   )
 }
 
-function KhuNoiBat() {
-  const sanPham = useDanhSachSanPham({ loai: 'CA_GUPPY', kichThuoc: 4 })
+interface KhuSanPhamProps {
+  nhanPhu: string
+  tieuDe: ReactNode
+  moTa: string
+  boLoc: BoLocSanPham
+  xemTatCa: string
+  /** Ẩn cả khu khi không có sản phẩm, ví dụ chưa có sản phẩm nào giảm giá. */
+  anKhiTrong?: boolean
+}
+
+/** Một hàng 4 thẻ sản phẩm theo một cách xếp hạng; dữ liệu lấy thẳng từ API nên admin thêm hoặc sửa là trang chủ đổi theo. */
+function KhuSanPham({ nhanPhu, tieuDe, moTa, boLoc, xemTatCa, anKhiTrong = false }: KhuSanPhamProps) {
+  const sanPham = useDanhSachSanPham(boLoc)
+  if (anKhiTrong && sanPham.data?.noiDung.length === 0) return null
   return (
     <section className="mx-auto max-w-7xl px-6 pt-28">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <TieuDeKhuVuc nhanPhu="Nổi bật tuần này" tieuDe="Được săn đón nhất" />
-        <Link to={DUONG_DAN.danhSachCa} className="mb-10 flex items-center gap-2 text-sm text-aqua transition-all hover:gap-3">
+        <TieuDeKhuVuc nhanPhu={nhanPhu} tieuDe={tieuDe} moTa={moTa} />
+        <Link to={xemTatCa} className="mb-10 flex items-center gap-2 text-sm text-aqua transition-all hover:gap-3">
           Xem tất cả <ArrowRight className="h-4 w-4" />
         </Link>
       </div>
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-        {sanPham.data?.noiDung.map((sp) => (
-          <CardCa key={sp.id} sanPham={sp} hanhDong={<NutThemNhanh sanPham={sp} />} />
+        {sanPham.data?.noiDung.map((sp, i) => (
+          <motion.div key={sp.id} initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.08 }}>
+            <CardCa sanPham={sp} hanhDong={<NutThemNhanh sanPham={sp} />} />
+          </motion.div>
         ))}
       </div>
     </section>
+  )
+}
+
+function KhuMoiVe() {
+  return (
+    <KhuSanPham
+      nhanPhu="Mới lên kệ"
+      tieuDe={
+        <>
+          Cá <span className="text-iridescent">mới về</span>
+        </>
+      }
+      moTa="Những con cá vừa được thêm vào cửa hàng, mới nhất đứng đầu."
+      boLoc={{ loai: 'CA_GUPPY', sapXep: 'MOI_NHAT', kichThuoc: 4 }}
+      xemTatCa={`${DUONG_DAN.danhSachCa}?loai=CA_GUPPY&sapXep=MOI_NHAT`}
+    />
+  )
+}
+
+function KhuNoiBat() {
+  return (
+    <KhuSanPham
+      nhanPhu="Nổi bật"
+      tieuDe="Được săn đón nhất"
+      moTa="Xếp theo lượt mua và lượt xem; mỗi lượt mua tính bằng 10 lượt xem."
+      boLoc={{ loai: 'CA_GUPPY', sapXep: 'SAN_DON', kichThuoc: 4 }}
+      xemTatCa={`${DUONG_DAN.danhSachCa}?loai=CA_GUPPY&sapXep=SAN_DON`}
+    />
+  )
+}
+
+function KhuGiamGia() {
+  return (
+    <KhuSanPham
+      nhanPhu="Ưu đãi"
+      tieuDe={
+        <>
+          Đang <span className="text-iridescent">giảm giá</span>
+        </>
+      }
+      moTa="Mức giảm cao nhất đứng đầu, áp dụng cho mọi đơn vị bán của sản phẩm."
+      boLoc={{ dangGiamGia: true, sapXep: 'GIAM_NHIEU', kichThuoc: 4 }}
+      xemTatCa={`${DUONG_DAN.danhSachCa}?dangGiamGia=true&sapXep=GIAM_NHIEU`}
+      anKhiTrong
+    />
   )
 }
 
@@ -303,7 +362,9 @@ export function TrangChu() {
       <Hero soDong={dongCa.data?.length ?? 7} />
       <DaiDongCa />
       <KhuDongCa />
+      <KhuMoiVe />
       <KhuNoiBat />
+      <KhuGiamGia />
       <KhuDonVi />
       <KhuChamSoc />
       <KhuHanhTrinh />

@@ -9,6 +9,7 @@ import com.guppyshop.catalog.domain.model.CatalogEnums.LoaiSanPham;
 import com.guppyshop.catalog.domain.model.CatalogEnums.NhanSanPham;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Set;
 
@@ -32,7 +33,11 @@ public final class SanPhamDtos {
             BigDecimal diemDanhGia,
             int daBan,
             Set<NhanSanPham> nhan,
-            @Schema(description = "Giá thấp nhất, hiển thị là Chỉ từ") BigDecimal giaThapNhat,
+            @Schema(description = "Giá thấp nhất sau giảm, hiển thị là Chỉ từ") BigDecimal giaThapNhat,
+            @Schema(description = "Giá thấp nhất trước giảm, bằng giaThapNhat khi không giảm") BigDecimal giaGocThapNhat,
+            @Schema(description = "Phần trăm giảm, 0 là không giảm") int phanTramGiam,
+            int luotXem,
+            @Schema(description = "Thời điểm lên kệ") LocalDateTime taoLuc,
             @Schema(description = "Còn đơn vị nào mua được không") boolean conHang,
             boolean dangBan,
             @Schema(description = "Chỉ có với cá") DongCaDto dongCa,
@@ -42,7 +47,9 @@ public final class SanPhamDtos {
     }
 
     @Schema(description = "Giá và tồn của một đơn vị bán")
-    public record GiaBanDto(DonViBan donVi, GioiTinh gioiTinh, BigDecimal gia,
+    public record GiaBanDto(DonViBan donVi, GioiTinh gioiTinh,
+                            @Schema(description = "Giá sau giảm") BigDecimal gia,
+                            @Schema(description = "Giá trước giảm") BigDecimal giaGoc,
                             @Schema(description = "Số đơn vị còn mua được") int conLai) {
     }
 
@@ -81,15 +88,17 @@ public final class SanPhamDtos {
         String moTa();
 
         Set<NhanSanPham> nhan();
+
+        int phanTramGiam();
     }
 
     public record LuuCaGuppyCommand(String ten, String moTa, Set<NhanSanPham> nhan, Long dongCaId, KieuDuoi kieuDuoi,
                                     String mauSac, boolean thuanChung, String kichThuoc, int tuoiTuan, int soConMoiLo,
                                     BigDecimal nhietDoMin, BigDecimal nhietDoMax, BigDecimal phMin, BigDecimal phMax,
-                                    String doCung, List<MucGiaCommand> bangGia) implements LuuSanPhamCommand {
+                                    String doCung, List<MucGiaCommand> bangGia, int phanTramGiam) implements LuuSanPhamCommand {
     }
 
     public record LuuPhuKienCommand(String ten, String moTa, Set<NhanSanPham> nhan, LoaiPhuKien loaiPhuKien,
-                                    BigDecimal gia, int tonKho) implements LuuSanPhamCommand {
+                                    BigDecimal gia, int tonKho, int phanTramGiam) implements LuuSanPhamCommand {
     }
 }

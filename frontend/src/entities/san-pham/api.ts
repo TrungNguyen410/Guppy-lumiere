@@ -19,6 +19,11 @@ export async function laySanPhamTheoId(id: number): Promise<SanPhamChiTiet> {
   return data.duLieu
 }
 
+/** Không chặn trang khi lỗi: lượt xem chỉ dùng để xếp hạng. */
+export async function ghiNhanLuotXem(sanPhamId: number): Promise<void> {
+  await axiosClient.post(`/san-pham/${sanPhamId}/luot-xem`)
+}
+
 export async function layDongCa(): Promise<DongCa[]> {
   const { data } = await axiosClient.get<ApiResponse<DongCa[]>>('/dong-ca')
   return data.duLieu

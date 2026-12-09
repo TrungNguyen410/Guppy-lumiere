@@ -2,14 +2,18 @@ package com.guppyshop.identity.presentation;
 
 import com.guppyshop.common.response.ApiResponse;
 import com.guppyshop.identity.application.dto.XacThucDtos.PhienDangNhapDto;
+import com.guppyshop.identity.application.dto.XacThucDtos.CauHinhMangXaHoiDto;
+import com.guppyshop.identity.application.usecase.DangNhapMangXaHoiUseCase;
 import com.guppyshop.identity.application.usecase.XacThucUseCase;
 import com.guppyshop.identity.presentation.request.XacThucRequests.DangKyRequest;
+import com.guppyshop.identity.presentation.request.XacThucRequests.DangNhapMangXaHoiRequest;
 import com.guppyshop.identity.presentation.request.XacThucRequests.DangNhapRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -23,9 +27,27 @@ import org.springframework.web.bind.annotation.RestController;
 public class XacThucController {
 
     private final XacThucUseCase xacThucUseCase;
+    private final DangNhapMangXaHoiUseCase mangXaHoiUseCase;
 
-    public XacThucController(XacThucUseCase xacThucUseCase) {
+    public XacThucController(XacThucUseCase xacThucUseCase, DangNhapMangXaHoiUseCase mangXaHoiUseCase) {
         this.xacThucUseCase = xacThucUseCase;
+        this.mangXaHoiUseCase = mangXaHoiUseCase;
+    }
+
+    @Operation(summary = "Mã công khai để hiện nút đăng nhập Google/Facebook")
+    @GetMapping("/mang-xa-hoi/cau-hinh")
+    public ApiResponse<CauHinhMangXaHoiDto> cauHinhMangXaHoi() {
+        return ApiResponse.ok(mangXaHoiUseCase.layCauHinh());
+    }
+
+    @Operation(summary = "Đăng nhập hoặc đăng ký bằng Google/Facebook",
+            description = "Lần đầu tạo tài khoản khách hàng không mật khẩu; email trùng khách hàng sẵn có thì liên kết vào tài khoản đó")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Thành công, trả về JWT")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Token không hợp lệ, tài khoản bị khóa hoặc là tài khoản nhân sự")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "422", description = "Facebook không chia sẻ email")
+    @PostMapping("/mang-xa-hoi")
+    public ApiResponse<PhienDangNhapDto> dangNhapMangXaHoi(@Valid @RequestBody DangNhapMangXaHoiRequest yeuCau) {
+        return ApiResponse.ok("Đăng nhập thành công", mangXaHoiUseCase.dangNhap(yeuCau.sangLenh()));
     }
 
     @Operation(summary = "Đăng ký tài khoản khách hàng")

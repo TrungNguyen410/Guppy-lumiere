@@ -30,6 +30,9 @@ public interface SanPhamRepository {
     /** Cộng số đã bán nguyên tử khi đơn hoàn tất. */
     void tangDaBan(Long id, int soLuong);
 
+    /** Cộng một lượt xem nguyên tử, chỉ với sản phẩm đang bán. */
+    void tangLuotXem(Long id);
+
     /** Cộng một đánh giá vào điểm trung bình, nguyên tử để hai đánh giá đồng thời không ghi đè nhau. */
     void ghiNhanDanhGia(Long id, int soSao);
 }

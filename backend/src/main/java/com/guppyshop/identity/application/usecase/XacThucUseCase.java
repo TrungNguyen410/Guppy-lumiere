@@ -50,8 +50,10 @@ public class XacThucUseCase {
     public PhienDangNhapDto dangNhap(DangNhapCommand lenh) {
         Optional<NguoiDung> timThay = timTheoTenDangNhap(lenh.tenDangNhap().strip());
         // Luôn so khớp mật khẩu để thời gian phản hồi không để lộ email nào đã đăng ký
+        // Tài khoản chỉ đăng nhập bằng Google/Facebook không có mật khẩu: so với hash giả để luôn sai
+        boolean coMatKhau = timThay.map(NguoiDung::coMatKhau).orElse(false);
         boolean dungMatKhau = passwordEncoder.matches(lenh.matKhau(),
-                timThay.map(NguoiDung::getMatKhauHash).orElse(hashGia));
+                coMatKhau ? timThay.get().getMatKhauHash() : hashGia) && coMatKhau;
         NguoiDung nguoiDung = timThay.filter(n -> dungMatKhau)
                 .orElseThrow(() -> new XacThucThatBaiException(SAI_THONG_TIN));
         if (!nguoiDung.isKichHoat()) {

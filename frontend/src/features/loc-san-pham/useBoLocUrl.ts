@@ -21,6 +21,7 @@ export function useBoLocUrl() {
       donVi: thamSo.getAll('donVi') as DonViBan[],
       giaMax: giaMax > 0 ? giaMax : undefined,
       sapXep: (thamSo.get('sapXep') as SapXep | null) ?? undefined,
+      dangGiamGia: thamSo.get('dangGiamGia') === 'true' ? true : undefined,
       trang: Number(thamSo.get('trang')) || 0,
       kichThuoc: SO_SAN_PHAM_MOI_TRANG,
     }

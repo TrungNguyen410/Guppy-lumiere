@@ -26,6 +26,11 @@ export function CardCa({ sanPham, hanhDong }: { sanPham: SanPhamTomTat; hanhDong
                 {TEN_NHAN[n].ten}
               </Badge>
             ))}
+            {sanPham.phanTramGiam > 0 && (
+              <Badge mau="coral" className="backdrop-blur-md">
+                -{sanPham.phanTramGiam}%
+              </Badge>
+            )}
             {!sanPham.conHang && (
               <Badge mau="xam" className="backdrop-blur-md">
                 Hết hàng
@@ -54,7 +59,10 @@ export function CardCa({ sanPham, hanhDong }: { sanPham: SanPhamTomTat; hanhDong
           <div className="mt-auto flex items-end justify-between pt-4">
             <div>
               <p className="text-[10px] tracking-wider text-slate-500 uppercase">Chỉ từ</p>
-              <p className="text-iridescent font-display text-xl font-semibold">{formatTien(sanPham.giaThapNhat)}</p>
+              <p className="flex items-baseline gap-2">
+                <span className="text-iridescent font-display text-xl font-semibold">{formatTien(sanPham.giaThapNhat)}</span>
+                {sanPham.giaGocThapNhat > sanPham.giaThapNhat && <s className="text-xs text-slate-500">{formatTien(sanPham.giaGocThapNhat)}</s>}
+              </p>
             </div>
             {hanhDong}
           </div>

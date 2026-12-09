@@ -1,15 +1,15 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Bell, ClipboardList, Contact, Fish, Layers, LayoutDashboard, LogOut, Search, Store, Tag, Users } from 'lucide-react'
+import { Bell, ClipboardList, Contact, Fish, Layers, LayoutDashboard, LogOut, Search, Settings, Store, Tag, Users } from 'lucide-react'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Navigate, NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { LogoCuaHang } from '@/entities/cai-dat/ui/LogoCuaHang'
 import { layDonChoNhanVien } from '@/entities/don-hang/api'
 import { laNhanSu } from '@/entities/nguoi-dung/model'
 import { usePhienStore } from '@/entities/nguoi-dung/phien'
 import { KHOA_DON_NV } from '@/features/duyet-don/useDuyetDon'
 import { cn } from '@/shared/lib/cn'
 import { DUONG_DAN } from '@/shared/lib/duongDan'
-import { Logo } from '@/shared/ui/Logo'
 
 const MENU = [
   { den: DUONG_DAN.quanTri, nhan: 'Tổng quan', icon: LayoutDashboard, chiAdmin: true, chinhXac: true },
@@ -19,6 +19,8 @@ const MENU = [
   { den: DUONG_DAN.quanTriKhuyenMai, nhan: 'Khuyến mãi', icon: Tag, chiAdmin: true, chinhXac: false },
   { den: DUONG_DAN.quanTriKhachHang, nhan: 'Khách hàng', icon: Contact, chiAdmin: true, chinhXac: false },
   { den: DUONG_DAN.quanTriTaiKhoan, nhan: 'Nhân viên', icon: Users, chiAdmin: true, chinhXac: false },
+  // Nhân viên cũng vào được để đổi mật khẩu; phần thông tin cửa hàng chỉ hiện với admin
+  { den: DUONG_DAN.quanTriCaiDat, nhan: 'Cài đặt', icon: Settings, chiAdmin: false, chinhXac: false },
 ]
 
 /** Bố cục quản trị. Vai trò lấy từ JWT, backend vẫn kiểm tra quyền ở mọi API. */
@@ -56,7 +58,7 @@ export function LayoutQuanTri({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-screen">
       <aside className="glass-strong sticky top-0 hidden h-screen w-72 shrink-0 flex-col border-y-0 border-l-0 p-5 lg:flex">
-        <Logo />
+        <LogoCuaHang />
         <p className="mt-8 mb-2 px-3 text-[10px] font-semibold tracking-[.25em] text-slate-500 uppercase">Quản lý</p>
         <nav aria-label="Menu quản trị" className="space-y-1">
           {MENU.filter((m) => laAdmin || !m.chiAdmin).map((m) => (

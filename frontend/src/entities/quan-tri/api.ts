@@ -49,6 +49,8 @@ export interface LuuCaGuppy {
   phMin: number
   phMax: number
   doCung: string
+  /** 0–90, áp cho mọi đơn vị bán. */
+  phanTramGiam: number
   bangGia: { donVi: DonViBan; gioiTinh?: GioiTinh; gia: number }[]
 }
 
@@ -60,6 +62,7 @@ export interface LuuPhuKien {
   loaiPhuKien: LoaiPhuKien
   gia: number
   tonKho: number
+  phanTramGiam: number
 }
 
 export type LuuSanPham = LuuCaGuppy | LuuPhuKien

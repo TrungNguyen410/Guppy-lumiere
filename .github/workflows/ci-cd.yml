@@ -18,6 +18,10 @@ concurrency:
 permissions:
   contents: read
 
+# Maven Central đôi khi trả 429 khi tải nhiều; thử lại thay vì làm hỏng cả lần chạy
+env:
+  MAVEN_ARGS: -B -Daether.connector.http.retryHandler.count=5
+
 jobs:
   backend-unit:
     name: Backend - unit test
@@ -44,6 +48,8 @@ jobs:
 
   backend-tich-hop:
     name: Backend - test tích hợp (MySQL)
+    # Chạy sau unit test để dùng lại cache Maven, tránh hai job cùng tải thư viện từ Maven Central
+    needs: backend-unit
     runs-on: ubuntu-latest
     defaults:
       run:

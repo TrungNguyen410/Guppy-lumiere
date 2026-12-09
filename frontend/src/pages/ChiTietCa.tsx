@@ -3,7 +3,7 @@ import { CalendarDays, ChevronRight, Droplets, Gem, Hash, Ruler, ShieldCheck, Sh
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useThemVaoGio } from '@/entities/gio-hang/api'
-import { useChiTietSanPham, useDanhGia, useDanhSachSanPham } from '@/entities/san-pham/api'
+import { ghiNhanLuotXem, useChiTietSanPham, useDanhGia, useDanhSachSanPham } from '@/entities/san-pham/api'
 import { TEN_DUOI, TEN_HOA_TIET, TEN_NHAN, TEN_PHU_KIEN, tenLuaChon, type GiaBan, type SanPhamChiTiet } from '@/entities/san-pham/model'
 import { AnhSanPham, nenSanPham } from '@/entities/san-pham/ui/AnhSanPham'
 import { CardCa } from '@/entities/san-pham/ui/CardCa'
@@ -84,6 +84,12 @@ function KhoiMua({ chiTiet }: { chiTiet: SanPhamChiTiet }) {
 
   return (
     <>
+      {laPhuKien && (
+        <p className="mt-8 flex items-baseline gap-3">
+          <span className="text-iridescent font-display text-3xl font-semibold">{formatTien(sanPham.giaThapNhat)}</span>
+          {sanPham.giaGocThapNhat > sanPham.giaThapNhat && <s className="text-sm text-slate-500">{formatTien(sanPham.giaGocThapNhat)}</s>}
+        </p>
+      )}
       {!laPhuKien && (
         <>
           <p className="mt-8 mb-3 text-[11px] font-semibold tracking-[.2em] text-slate-500 uppercase">Chọn đơn vị bán</p>
@@ -104,7 +110,10 @@ function KhoiMua({ chiTiet }: { chiTiet: SanPhamChiTiet }) {
                   {chon && <motion.span layoutId="vien-don-vi" className="border-iridescent absolute inset-0 rounded-2xl" transition={{ type: 'spring', bounce: 0.2 }} />}
                   <span className="relative block text-sm font-medium">{tenLuaChon(g.donVi, g.gioiTinh, chiTiet.soConMoiLo)}</span>
                   <span className="relative mt-1 flex items-center justify-between">
-                    <span className="font-display text-lg font-semibold">{formatTien(g.gia)}</span>
+                    <span className="flex items-baseline gap-2">
+                      <span className="font-display text-lg font-semibold">{formatTien(g.gia)}</span>
+                      {g.giaGoc > g.gia && <s className="text-xs text-slate-500">{formatTien(g.giaGoc)}</s>}
+                    </span>
                     <span className={cn('text-[11px]', g.conLai > 0 ? 'text-kelp' : 'text-slate-500')}>{g.conLai > 0 ? `Còn ${g.conLai}` : 'Hết hàng'}</span>
                   </span>
                 </button>
@@ -174,6 +183,16 @@ export function ChiTietCa() {
   const chiTiet = useChiTietSanPham(slug)
   const lienQuan = useDanhSachSanPham({ loai: chiTiet.data?.tomTat.loai, kichThuoc: 5 })
 
+  // Mỗi sản phẩm chỉ tính một lượt xem cho mỗi phiên trình duyệt, tải lại trang không cộng thêm
+  const sanPhamId = chiTiet.data?.tomTat.id
+  useEffect(() => {
+    if (sanPhamId == null) return
+    const khoa = `guppy-da-xem-${sanPhamId}`
+    if (sessionStorage.getItem(khoa)) return
+    sessionStorage.setItem(khoa, '1')
+    ghiNhanLuotXem(sanPhamId).catch(() => sessionStorage.removeItem(khoa))
+  }, [sanPhamId])
+
   useEffect(() => {
     if (chiTiet.data) document.title = `${chiTiet.data.tomTat.ten} – Guppy Lumière`
     return () => {
@@ -240,6 +259,7 @@ export function ChiTietCa() {
                 {TEN_NHAN[n].ten}
               </Badge>
             ))}
+            {sanPham.phanTramGiam > 0 && <Badge mau="coral">Giảm {sanPham.phanTramGiam}%</Badge>}
           </div>
           <h1 className="mt-4 font-display text-4xl leading-tight font-semibold tracking-tight md:text-5xl">{sanPham.ten}</h1>
           <div className="mt-3 flex items-center gap-4 text-sm text-slate-400">

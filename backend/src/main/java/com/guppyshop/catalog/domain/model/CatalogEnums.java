@@ -25,5 +25,6 @@ public final class CatalogEnums {
 
     public enum LoaiPhuKien { THUC_AN, BE, LOC, THUOC }
 
-    public enum SapXepSanPham { BAN_CHAY, DANH_GIA, GIA_TANG, GIA_GIAM }
+    /** SAN_DON: điểm từ lượt mua và lượt xem; MOI_NHAT: mới lên kệ trước; GIAM_NHIEU: mức giảm cao trước. */
+    public enum SapXepSanPham { BAN_CHAY, DANH_GIA, GIA_TANG, GIA_GIAM, SAN_DON, MOI_NHAT, GIAM_NHIEU }
 }

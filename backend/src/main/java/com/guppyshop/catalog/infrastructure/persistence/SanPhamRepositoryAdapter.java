@@ -82,11 +82,16 @@ class SanPhamRepositoryAdapter implements SanPhamRepository {
     }
 
     @Override
+    public void tangLuotXem(Long id) {
+        jpa.tangLuotXem(id);
+    }
+
+    @Override
     public void ghiNhanDanhGia(Long id, int soSao) {
         jpa.ghiNhanDanhGia(id, soSao);
     }
 
-    /** Thêm id vào cuối để thứ tự ổn định khi phân trang. */
+    /** Thêm id vào cuối để thứ tự ổn định khi phân trang; "mới nhất" lấy id lớn trước khi trùng thời điểm tạo. */
     private Sort thuTu(SapXepSanPham sapXep) {
         SapXepSanPham chon = sapXep == null ? SapXepSanPham.BAN_CHAY : sapXep;
         Sort chinh = switch (chon) {
@@ -94,6 +99,9 @@ class SanPhamRepositoryAdapter implements SanPhamRepository {
             case DANH_GIA -> Sort.by(Sort.Direction.DESC, "diemDanhGia");
             case GIA_TANG -> Sort.by(Sort.Direction.ASC, "giaThapNhat");
             case GIA_GIAM -> Sort.by(Sort.Direction.DESC, "giaThapNhat");
+            case SAN_DON -> Sort.by(Sort.Direction.DESC, "diemSanDon", "daBan");
+            case MOI_NHAT -> Sort.by(Sort.Direction.DESC, "createdAt", "id");
+            case GIAM_NHIEU -> Sort.by(Sort.Direction.DESC, "phanTramGiam", "diemSanDon");
         };
         return chinh.and(Sort.by(Sort.Direction.ASC, "id"));
     }
@@ -103,6 +111,9 @@ class SanPhamRepositoryAdapter implements SanPhamRepository {
             List<Predicate> dieuKien = new ArrayList<>();
             if (boLoc.chiDangBan()) {
                 dieuKien.add(cb.isTrue(root.get("dangBan")));
+            }
+            if (boLoc.chiDangGiamGia()) {
+                dieuKien.add(cb.greaterThan(root.get("phanTramGiam"), 0));
             }
             if (boLoc.tuKhoa() != null && !boLoc.tuKhoa().isBlank()) {
                 dieuKien.add(cb.like(cb.lower(root.get("ten")), "%" + thoatKyTuLike(boLoc.tuKhoa()) + "%", '\\'));

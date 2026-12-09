@@ -48,6 +48,10 @@ Trang quản trị nằm ở http://localhost:3000/quan-tri.
 - **Đơn hàng** (nhân viên và admin): bảng xử lý theo cột trạng thái, hoặc danh sách lọc theo trạng thái, loại khách, thành phố, ngày đặt. Bấm mã đơn để xem chi tiết. Hủy đơn bắt buộc ghi lý do; khách tra cứu đơn thấy lý do này. Chỉ admin xuất được CSV (tối đa 5000 đơn mỗi lần).
 - **Khách hàng** (chỉ admin): tìm theo tên, email, SĐT; xem số đơn, chi tiêu, sổ địa chỉ, đơn gần đây. Khóa tài khoản phải ghi lý do và có hiệu lực ngay.
 - **Nhân viên** (chỉ admin): tạo, sửa, khóa tài khoản nhân viên.
+- **Sản phẩm** (chỉ admin): ô *Giảm giá (%)* (0–90) áp cho mọi đơn vị bán; bảng giá nhập là giá gốc, giá bán do hệ thống tính.
+- **Cài đặt**: admin sửa logo (ảnh dưới 512 KB), tên, khẩu hiệu, hotline, email, địa chỉ, giờ mở cửa, Facebook của cửa hàng; mọi nhân sự sửa họ tên, SĐT và đổi mật khẩu của mình.
+
+Trang chủ có ba hàng sản phẩm lấy thẳng từ dữ liệu: *Cá mới về* (sản phẩm cá thêm gần nhất), *Được săn đón nhất* (điểm = số đã bán × 10 + lượt xem; mỗi trình duyệt tính một lượt xem cho mỗi sản phẩm trong một phiên) và *Đang giảm giá* (mức giảm cao nhất trước, ẩn khi không có sản phẩm nào giảm).
 
 Tra cứu đơn mẫu: `GP24110931` / `0901234567`, `GP24110927` / `0912345678`, `GP24110899` / `0944777999`.
 
@@ -81,6 +85,7 @@ Quy tắc đối soát: tìm mã `GP` + 8 số trong nội dung; đủ tiền th
 - **Dòng cá:** 10 dòng, họa tiết theo các lớp màu IFGA: đồng màu, Mosaic, Grass, Koi, Tuxedo (Half Black), da rắn (Cobra), vảy rồng. Có 8 kiểu đuôi, tính cả đuôi kim (pintail) và đuôi cờ (flagtail).
 - **Đơn vị bán:** con lẻ theo giới tính, cặp (1 đực + 1 cái), bộ ba (1 đực + 2 cái), lô cá bột. Giá cặp và bộ ba không được cao hơn tổng giá mua lẻ từng con.
 - **Số điện thoại:** số di động 10 số, đầu 03, 05, 07, 08 hoặc 09.
+- **Giảm giá sản phẩm:** 0–90%, áp đều cho mọi đơn vị bán, làm tròn lên tới đồng. Mã giảm giá áp tiếp trên tiền hàng đã giảm.
 - **Phí giao:** 50.000đ, miễn phí khi tiền hàng sau giảm giá từ 500.000đ.
 - **Bảo hành cá chết:** chỉ cho khách có tài khoản, trong 24 giờ sau khi đơn hoàn tất, phải gửi đường dẫn video mở hộp và số cá chết. Nhân viên chọn một trong ba cách:
   - Đổi cá: hệ thống xuất cá từ chính các lô đã bán cho đơn, không quá số cá đã bán.
@@ -88,7 +93,7 @@ Quy tắc đối soát: tìm mã `GP` + 8 số trong nội dung; đủ tiền th
   - Từ chối: bắt buộc ghi lý do.
 
 ## Kiến trúc
-Backend chia 9 module theo nghiệp vụ, thêm `common` dùng chung: `identity`, `catalog`, `inventory`, `cart`, `ordering`, `payment`, `promotion`, `review`, `report`. Trong mỗi module, phụ thuộc đi theo một chiều:
+Backend chia 10 module theo nghiệp vụ, thêm `common` dùng chung: `identity`, `catalog`, `inventory`, `cart`, `ordering`, `payment`, `promotion`, `review`, `report`, `setting`. Trong mỗi module, phụ thuộc đi theo một chiều:
 
 ```
 presentation → application → domain ← infrastructure

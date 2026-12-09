@@ -86,16 +86,30 @@ public class CaGuppy extends SanPham {
         return LoaiSanPham.CA_GUPPY;
     }
 
+    /** Giảm giá áp đều cho mọi đơn vị nên đơn vị rẻ nhất trước và sau giảm là một. */
     @Override
     public BigDecimal tinhGia(int soLuong) {
-        GiaBanCa reNhat = bangGia.stream().min(Comparator.comparing(GiaBanCa::getGia))
-                .orElseThrow(() -> new BusinessException("Sản phẩm chưa có bảng giá"));
-        return ChienLuocBanFactory.theoDonVi(reNhat.getDonVi()).tinhGia(reNhat.getGia(), soLuong);
+        GiaBanCa reNhat = giaReNhat();
+        return ChienLuocBanFactory.theoDonVi(reNhat.getDonVi()).tinhGia(apDungGiam(reNhat.getGia()), soLuong);
     }
 
-    /** Giá của soLuong đơn vị đã chọn, tính qua Strategy của đơn vị đó. */
+    @Override
+    public BigDecimal giaGocThapNhat() {
+        return giaReNhat().getGia();
+    }
+
+    /** Giá của soLuong đơn vị đã chọn sau giảm, tính qua Strategy của đơn vị đó. */
     public BigDecimal tinhGia(DonViBan donVi, GioiTinh gioiTinh, int soLuong) {
-        return ChienLuocBanFactory.theoDonVi(donVi).tinhGia(layGia(donVi, gioiTinh).getGia(), soLuong);
+        return ChienLuocBanFactory.theoDonVi(donVi).tinhGia(giaSauGiam(layGia(donVi, gioiTinh)), soLuong);
+    }
+
+    public BigDecimal giaSauGiam(GiaBanCa muc) {
+        return apDungGiam(muc.getGia());
+    }
+
+    private GiaBanCa giaReNhat() {
+        return bangGia.stream().min(Comparator.comparing(GiaBanCa::getGia))
+                .orElseThrow(() -> new BusinessException("Sản phẩm chưa có bảng giá"));
     }
 
     public int tonKhaDung(DonViBan donVi, GioiTinh gioiTinh, TonKho ton) {

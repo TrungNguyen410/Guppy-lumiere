@@ -23,13 +23,15 @@ public record BoLocSanPhamRequest(
         @Schema(description = "So với giá thấp nhất của sản phẩm") BigDecimal giaMin,
         @Schema(description = "So với giá thấp nhất của sản phẩm", example = "300000") BigDecimal giaMax,
         @Schema(description = "Mặc định BAN_CHAY") SapXepSanPham sapXep,
+        @Schema(description = "true: chỉ lấy sản phẩm đang giảm giá") Boolean dangGiamGia,
         @Schema(description = "Số trang, bắt đầu từ 0", example = "0") Integer trang,
         @Schema(description = "Tối đa 100, mặc định 12", example = "12") Integer kichThuoc) {
 
     private static final int KICH_THUOC_MAC_DINH = 12;
 
     public BoLocSanPham sangBoLoc(boolean chiDangBan) {
-        return new BoLocSanPham(q, loai, dong, gioiTinh, kieuDuoi, donVi, giaMin, giaMax, sapXep, chiDangBan);
+        return new BoLocSanPham(q, loai, dong, gioiTinh, kieuDuoi, donVi, giaMin, giaMax, sapXep,
+                Boolean.TRUE.equals(dangGiamGia), chiDangBan);
     }
 
     public PhanTrang sangPhanTrang() {

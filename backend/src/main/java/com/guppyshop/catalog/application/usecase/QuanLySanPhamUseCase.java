@@ -58,6 +58,7 @@ public class QuanLySanPhamUseCase {
             case LuuPhuKienCommand pk -> new PhuKien(pk.ten().strip(), slug, pk.moTa(), pk.nhan(),
                     pk.loaiPhuKien(), pk.gia(), pk.tonKho());
         };
+        moi.datPhanTramGiam(lenh.phanTramGiam());
         return sangDto(sanPhamRepository.luu(moi));
     }
 
@@ -75,6 +76,8 @@ public class QuanLySanPhamUseCase {
             default -> throw new BusinessException("Không thể đổi loại của sản phẩm đã có");
         }
         sanPham.capNhatThongTinChung(lenh.ten().strip(), lenh.moTa(), lenh.nhan());
+        // Đặt sau bảng giá để giá "Chỉ từ" tính theo bảng giá mới
+        sanPham.datPhanTramGiam(lenh.phanTramGiam());
         return sangDto(sanPham);
     }
 

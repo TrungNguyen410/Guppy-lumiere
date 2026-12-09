@@ -70,6 +70,38 @@ class SanPhamTest {
     }
 
     @Test
+    void giamGiaApDeuChoMoiDonViVaTinhLaiGiaThapNhat() {
+        CaGuppy ca = taoCa(List.of(conLe(GioiTinh.DUC, 45000), conLe(GioiTinh.CAI, 35000), cap(75000)));
+
+        ca.datPhanTramGiam(20);
+
+        assertThat(ca.getGiaThapNhat()).isEqualByComparingTo("28000");
+        assertThat(ca.giaGocThapNhat()).isEqualByComparingTo("35000");
+        assertThat(ca.tinhGia(DonViBan.CON_LE, GioiTinh.DUC, 2)).isEqualByComparingTo("72000");
+        assertThat(ca.tinhGia(DonViBan.CAP, null, 1)).isEqualByComparingTo("60000");
+
+        // Đổi bảng giá khi đang giảm thì giá "Chỉ từ" vẫn là giá sau giảm
+        ca.capNhatBangGia(List.of(conLe(GioiTinh.DUC, 50000)));
+        assertThat(ca.getGiaThapNhat()).isEqualByComparingTo("40000");
+
+        ca.datPhanTramGiam(0);
+        assertThat(ca.getGiaThapNhat()).isEqualByComparingTo("50000");
+    }
+
+    @Test
+    void giamGiaLamTronLenVaGioiHan90PhanTram() {
+        PhuKien phuKien = new PhuKien("Cám", "cam", null, Set.of(), LoaiPhuKien.THUC_AN, BigDecimal.valueOf(999), 5);
+
+        phuKien.datPhanTramGiam(15);
+
+        // 999 × 85% = 849,15 → 850
+        assertThat(phuKien.tinhGia(2)).isEqualByComparingTo("1700");
+        assertThat(phuKien.getGiaThapNhat()).isEqualByComparingTo("850");
+        assertThatThrownBy(() -> phuKien.datPhanTramGiam(91)).isInstanceOf(BusinessException.class);
+        assertThatThrownBy(() -> phuKien.datPhanTramGiam(-1)).isInstanceOf(BusinessException.class);
+    }
+
+    @Test
     void khongBanTheoDonViNayThiBaoLoi() {
         CaGuppy ca = taoCa(List.of(cap(75000)));
 

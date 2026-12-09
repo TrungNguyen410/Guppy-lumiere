@@ -10,6 +10,7 @@ import { TaiKhoan } from '@/pages/TaiKhoan'
 import { ThanhToan } from '@/pages/ThanhToan'
 import { TraCuuDon } from '@/pages/TraCuuDon'
 import { TrangChu } from '@/pages/TrangChu'
+import { CaiDat } from '@/pages/admin/CaiDat'
 import { LayoutQuanTri } from '@/pages/admin/LayoutQuanTri'
 import { ChiTietDonQuanTri } from '@/pages/admin/ChiTietDonQuanTri'
 import { QuanLyDon } from '@/pages/admin/QuanLyDon'
@@ -102,6 +103,7 @@ export const router = createBrowserRouter([
       { path: 'san-pham', element: <QuanLySanPham /> },
       { path: 'khuyen-mai', element: <QuanLyKhuyenMai /> },
       { path: 'tai-khoan', element: <QuanLyTaiKhoan /> },
+      { path: 'cai-dat', element: <CaiDat /> },
     ],
   },
 ])

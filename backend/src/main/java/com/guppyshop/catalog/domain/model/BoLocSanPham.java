@@ -19,5 +19,6 @@ public record BoLocSanPham(
         BigDecimal giaMin,
         BigDecimal giaMax,
         SapXepSanPham sapXep,
+        boolean chiDangGiamGia,
         boolean chiDangBan) {
 }

@@ -31,6 +31,10 @@ interface SanPhamJpaRepository extends JpaRepository<SanPham, Long>, JpaSpecific
     @Query(value = "UPDATE san_pham SET da_ban = da_ban + :soLuong WHERE id = :id", nativeQuery = true)
     int tangDaBan(@Param("id") Long id, @Param("soLuong") int soLuong);
 
+    @Modifying(flushAutomatically = true)
+    @Query(value = "UPDATE san_pham SET luot_xem = luot_xem + 1 WHERE id = :id AND dang_ban = TRUE", nativeQuery = true)
+    int tangLuotXem(@Param("id") Long id);
+
     /** MySQL gán từ trái sang phải: công thức điểm phải đứng trước để dùng so_danh_gia cũ. */
     @Modifying(flushAutomatically = true)
     @Query(value = """

@@ -1,11 +1,13 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Search } from 'lucide-react'
+import { Percent, Search } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { layDanhSachSanPham } from '@/entities/san-pham/api'
+import { TEN_SAP_XEP, type SapXep } from '@/entities/san-pham/model'
 import { CardCa } from '@/entities/san-pham/ui/CardCa'
 import { useBoLocUrl } from '@/features/loc-san-pham/useBoLocUrl'
 import { NutThemNhanh } from '@/features/them-vao-gio/NutThemNhanh'
+import { cn } from '@/shared/lib/cn'
 import { BotKhi } from '@/shared/ui/BotKhi'
 import { PhanTrang } from '@/shared/ui/PhanTrang'
 import { DauTrang } from '@/shared/ui/TieuDe'
@@ -44,11 +46,20 @@ export function DanhSachCa() {
             <input aria-label="Tìm sản phẩm" value={oTim} onChange={(su) => setOTim(su.target.value)} placeholder="Tìm Full Gold, Koi, Rồng Đỏ…" className="w-full bg-transparent text-sm outline-none placeholder:text-slate-500" />
           </label>
           <select aria-label="Sắp xếp" value={boLoc.sapXep ?? 'BAN_CHAY'} onChange={(su) => datGiaTri('sapXep', su.target.value === 'BAN_CHAY' ? undefined : su.target.value)} className="glass cursor-pointer rounded-full px-5 py-3 text-sm outline-none">
-            <option value="BAN_CHAY">Bán chạy nhất</option>
-            <option value="DANH_GIA">Đánh giá cao</option>
-            <option value="GIA_TANG">Giá tăng dần</option>
-            <option value="GIA_GIAM">Giá giảm dần</option>
+            {(Object.keys(TEN_SAP_XEP) as SapXep[]).map((s) => (
+              <option key={s} value={s}>
+                {TEN_SAP_XEP[s]}
+              </option>
+            ))}
           </select>
+          <button
+            type="button"
+            aria-pressed={Boolean(boLoc.dangGiamGia)}
+            onClick={() => datGiaTri('dangGiamGia', boLoc.dangGiamGia ? undefined : 'true')}
+            className={cn('glass flex cursor-pointer items-center justify-center gap-2 rounded-full px-5 py-3 text-sm transition', boLoc.dangGiamGia ? 'border-coral/50 text-coral' : 'text-slate-300 hover:text-white')}
+          >
+            <Percent className="h-4 w-4" /> Đang giảm giá
+          </button>
         </div>
       </DauTrang>
       <div className="relative mx-auto grid max-w-7xl gap-8 px-6 lg:grid-cols-[290px_1fr]">

@@ -35,6 +35,7 @@ public interface SanPhamMapper {
                 .collect(Collectors.toCollection(() -> EnumSet.noneOf(DonViBan.class)));
         return new SanPhamTomTatDto(sanPham.getId(), sanPham.layLoai(), sanPham.getTen(), sanPham.getSlug(),
                 sanPham.getDiemDanhGia(), sanPham.getDaBan(), Set.copyOf(sanPham.getNhan()), sanPham.getGiaThapNhat(),
+                sanPham.giaGocThapNhat(), sanPham.getPhanTramGiam(), sanPham.getLuotXem(), sanPham.getCreatedAt(),
                 sanPham.conHang(ton), sanPham.isDangBan(),
                 ca == null ? null : sangDongCa(ca.getDongCa()),
                 ca == null ? null : ca.getKieuDuoi(),
@@ -47,7 +48,7 @@ public interface SanPhamMapper {
         if (sanPham instanceof CaGuppy ca) {
             List<GiaBanDto> bangGia = ca.getBangGia().stream()
                     .sorted(Comparator.comparing(GiaBanCa::getDonVi).thenComparing(GiaBanCa::getGioiTinh))
-                    .map(g -> new GiaBanDto(g.getDonVi(), g.getGioiTinh(), g.getGia(),
+                    .map(g -> new GiaBanDto(g.getDonVi(), g.getGioiTinh(), ca.giaSauGiam(g), g.getGia(),
                             ca.tonKhaDung(g.getDonVi(), g.getGioiTinh(), ton)))
                     .toList();
             return new SanPhamChiTietDto(tomTat, ca.getMoTa(), ca.getSoDanhGia(), bangGia, ca.getMauSac(),

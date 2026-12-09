@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react'
 import { useDongCa } from '@/entities/san-pham/api'
 import { layChiTietQuanTri, moBanSanPham, ngungBanSanPham, laySanPhamQuanTri, suaDongCa, suaSanPham, taoDongCa, taoSanPham, xoaDongCa, type LuuDongCa, type LuuSanPham } from '@/entities/quan-tri/api'
 import { TEN_DUOI, TEN_HOA_TIET, TEN_NHAN, TEN_PHU_KIEN, type DongCa, type DonViBan, type GioiTinh, type HoaTiet, type KieuDuoi, type LoaiPhuKien, type NhanSanPham, type SanPhamChiTiet, type SanPhamTomTat } from '@/entities/san-pham/model'
+import { formatNgay } from '@/shared/lib/formatNgay'
 import { formatTien } from '@/shared/lib/formatTien'
 import { Badge } from '@/shared/ui/Badge'
 import { Button } from '@/shared/ui/Button'
@@ -55,18 +56,20 @@ function FormSanPham({ ban, khiDong }: { ban: SanPhamChiTiet | null; khiDong: ()
   const [phMax, setPhMax] = useState(nuoc?.phMax ?? 7.8)
   const [doCung, setDoCung] = useState(nuoc?.doCung ?? '8–12 dGH')
   const [loaiPhuKien, setLoaiPhuKien] = useState<LoaiPhuKien>(sp?.loaiPhuKien ?? 'THUC_AN')
-  const [giaPhuKien, setGiaPhuKien] = useState(sp?.loai === 'PHU_KIEN' ? sp.giaThapNhat : 0)
+  const [giaPhuKien, setGiaPhuKien] = useState(sp?.loai === 'PHU_KIEN' ? sp.giaGocThapNhat : 0)
+  const [phanTramGiam, setPhanTramGiam] = useState(sp?.phanTramGiam ?? 0)
   const [tonKho, setTonKho] = useState(ban?.tonKhoPhuKien ?? 0)
   const [bangGia, setBangGia] = useState<Record<string, string>>(() => {
     const dauVao: Record<string, string> = {}
     ban?.bangGia?.forEach((g) => {
-      dauVao[g.donVi === 'CON_LE' ? g.gioiTinh : g.donVi] = String(g.gia)
+      // Form sửa giá gốc; giá sau giảm do backend tính từ phần trăm giảm
+      dauVao[g.donVi === 'CON_LE' ? g.gioiTinh : g.donVi] = String(g.giaGoc)
     })
     return dauVao
   })
 
   const duLieu = (): LuuSanPham => {
-    if (loai === 'PHU_KIEN') return { loai, ten, moTa: moTa || undefined, nhan, loaiPhuKien, gia: giaPhuKien, tonKho }
+    if (loai === 'PHU_KIEN') return { loai, ten, moTa: moTa || undefined, nhan, loaiPhuKien, gia: giaPhuKien, tonKho, phanTramGiam }
     return {
       loai,
       ten,
@@ -84,6 +87,7 @@ function FormSanPham({ ban, khiDong }: { ban: SanPhamChiTiet | null; khiDong: ()
       phMin,
       phMax,
       doCung,
+      phanTramGiam,
       bangGia: CAC_MUC_GIA.filter((m) => Number(bangGia[m.khoa]) > 0).map((m) => ({ donVi: m.donVi, gioiTinh: m.gioiTinh, gia: Number(bangGia[m.khoa]) })),
     }
   }
@@ -118,6 +122,9 @@ function FormSanPham({ ban, khiDong }: { ban: SanPhamChiTiet | null; khiDong: ()
       </Truong>
       <Truong nhan="Mô tả">
         <Textarea value={moTa} onChange={(su) => setMoTa(su.target.value)} />
+      </Truong>
+      <Truong nhan="Giảm giá (%)" goiY="0 là không giảm, tối đa 90%; áp cho mọi đơn vị bán">
+        <Input type="number" min={0} max={90} step={1} value={phanTramGiam} onChange={(su) => setPhanTramGiam(Math.min(90, Math.max(0, Math.trunc(Number(su.target.value)) || 0)))} />
       </Truong>
       <fieldset>
         <legend className="mb-1.5 text-xs font-medium text-slate-300">Nhãn</legend>
@@ -185,7 +192,7 @@ function FormSanPham({ ban, khiDong }: { ban: SanPhamChiTiet | null; khiDong: ()
             <Input required maxLength={20} value={doCung} onChange={(su) => setDoCung(su.target.value)} />
           </Truong>
           <fieldset>
-            <legend className="mb-1.5 text-xs font-medium text-slate-300">Bảng giá (để trống là không bán đơn vị đó)</legend>
+            <legend className="mb-1.5 text-xs font-medium text-slate-300">Bảng giá gốc (để trống là không bán đơn vị đó)</legend>
             <div className="grid grid-cols-2 gap-3">
               {CAC_MUC_GIA.map((m) => (
                 <Truong key={m.khoa} nhan={m.nhan}>
@@ -206,7 +213,7 @@ function FormSanPham({ ban, khiDong }: { ban: SanPhamChiTiet | null; khiDong: ()
               ))}
             </Select>
           </Truong>
-          <Truong nhan="Giá *">
+          <Truong nhan="Giá gốc *">
             <Input type="number" required min={1} value={giaPhuKien || ''} onChange={(su) => setGiaPhuKien(Number(su.target.value))} />
           </Truong>
           <Truong nhan="Tồn kho *">
@@ -409,8 +416,19 @@ export function QuanLySanPham() {
             cot={[
               { tieuDe: 'Sản phẩm', hienThi: (sp) => <span className="font-medium">{sp.ten}</span> },
               { tieuDe: 'Loại', hienThi: (sp) => (sp.dongCa ? sp.dongCa.ten : sp.loaiPhuKien ? TEN_PHU_KIEN[sp.loaiPhuKien] : '') },
-              { tieuDe: 'Giá từ', hienThi: (sp) => formatTien(sp.giaThapNhat) },
+              {
+                tieuDe: 'Giá từ',
+                hienThi: (sp) => (
+                  <span className="flex flex-col">
+                    {formatTien(sp.giaThapNhat)}
+                    {sp.phanTramGiam > 0 && <s className="text-[11px] text-slate-500">{formatTien(sp.giaGocThapNhat)}</s>}
+                  </span>
+                ),
+              },
+              { tieuDe: 'Giảm', hienThi: (sp) => (sp.phanTramGiam > 0 ? <Badge mau="coral">-{sp.phanTramGiam}%</Badge> : <span className="text-slate-500">–</span>) },
               { tieuDe: 'Đã bán', hienThi: (sp) => sp.daBan },
+              { tieuDe: 'Lượt xem', hienThi: (sp) => sp.luotXem },
+              { tieuDe: 'Lên kệ', hienThi: (sp) => formatNgay(sp.taoLuc) },
               {
                 tieuDe: 'Trạng thái',
                 hienThi: (sp) => (!sp.dangBan ? <Badge mau="xam">Ngừng bán</Badge> : sp.conHang ? <Badge mau="kelp">Còn hàng</Badge> : <Badge mau="sun">Hết hàng</Badge>),

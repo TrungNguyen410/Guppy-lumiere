@@ -7,7 +7,17 @@ export type GioiTinh = 'DUC' | 'CAI' | 'KHONG_AP_DUNG'
 export type NhanSanPham = 'HOT' | 'MOI_VE' | 'HIEM' | 'GIAM_GIA'
 export type LoaiSanPham = 'CA_GUPPY' | 'PHU_KIEN'
 export type LoaiPhuKien = 'THUC_AN' | 'BE' | 'LOC' | 'THUOC'
-export type SapXep = 'BAN_CHAY' | 'DANH_GIA' | 'GIA_TANG' | 'GIA_GIAM'
+export type SapXep = 'BAN_CHAY' | 'DANH_GIA' | 'GIA_TANG' | 'GIA_GIAM' | 'SAN_DON' | 'MOI_NHAT' | 'GIAM_NHIEU'
+
+export const TEN_SAP_XEP: Record<SapXep, string> = {
+  BAN_CHAY: 'Bán chạy nhất',
+  SAN_DON: 'Được săn đón nhất',
+  MOI_NHAT: 'Mới về',
+  GIAM_NHIEU: 'Giảm giá nhiều nhất',
+  DANH_GIA: 'Đánh giá cao',
+  GIA_TANG: 'Giá tăng dần',
+  GIA_GIAM: 'Giá giảm dần',
+}
 
 /** Khớp DongCaDto của backend. */
 export interface DongCa {
@@ -31,7 +41,13 @@ export interface SanPhamTomTat {
   diemDanhGia: number
   daBan: number
   nhan: NhanSanPham[]
+  /** Giá sau giảm. */
   giaThapNhat: number
+  /** Giá trước giảm, bằng giaThapNhat khi không giảm. */
+  giaGocThapNhat: number
+  phanTramGiam: number
+  luotXem: number
+  taoLuc: string
   conHang: boolean
   dangBan: boolean
   dongCa: DongCa | null
@@ -43,7 +59,9 @@ export interface SanPhamTomTat {
 export interface GiaBan {
   donVi: DonViBan
   gioiTinh: GioiTinh
+  /** Giá sau giảm. */
   gia: number
+  giaGoc: number
   conLai: number
 }
 
@@ -88,6 +106,7 @@ export interface BoLocSanPham {
   donVi?: DonViBan[]
   giaMax?: number
   sapXep?: SapXep
+  dangGiamGia?: boolean
   trang?: number
   kichThuoc?: number
 }

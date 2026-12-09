@@ -1,6 +1,6 @@
 import { axiosClient } from '@/shared/api/axiosClient'
 import type { ApiResponse } from '@/shared/types/ApiResponse'
-import type { CauHinhMangXaHoi, DangKy, DiaChi, HoSo, LuuDiaChi, NhaCungCapMangXaHoi, PhienDangNhap } from './model'
+import type { CauHinhMangXaHoi, DangKy, DiaChi, HoSo, LuuDiaChi, NhaCungCapMangXaHoi, PhienDangNhap, VaiTro } from './model'
 
 export async function dangNhap(tenDangNhap: string, matKhau: string): Promise<PhienDangNhap> {
   const { data } = await axiosClient.post<ApiResponse<PhienDangNhap>>('/auth/dang-nhap', { tenDangNhap, matKhau })
@@ -50,4 +50,28 @@ export async function suaDiaChi(id: number, duLieu: LuuDiaChi): Promise<DiaChi> 
 
 export async function xoaDiaChi(id: number): Promise<void> {
   await axiosClient.delete(`/khach-hang/dia-chi/${id}`)
+}
+
+/** Khớp TaiKhoanDto: tài khoản đang đăng nhập, mọi vai trò. */
+export interface TaiKhoan {
+  id: number
+  hoTen: string
+  email: string
+  soDienThoai: string | null
+  vaiTro: VaiTro
+  coMatKhau: boolean
+}
+
+export async function layTaiKhoan(): Promise<TaiKhoan> {
+  const { data } = await axiosClient.get<ApiResponse<TaiKhoan>>('/tai-khoan')
+  return data.duLieu
+}
+
+export async function capNhatTaiKhoan(duLieu: { hoTen: string; soDienThoai: string }): Promise<TaiKhoan> {
+  const { data } = await axiosClient.put<ApiResponse<TaiKhoan>>('/tai-khoan', duLieu)
+  return data.duLieu
+}
+
+export async function doiMatKhau(duLieu: { matKhauHienTai?: string; matKhauMoi: string }): Promise<void> {
+  await axiosClient.put('/tai-khoan/mat-khau', duLieu)
 }

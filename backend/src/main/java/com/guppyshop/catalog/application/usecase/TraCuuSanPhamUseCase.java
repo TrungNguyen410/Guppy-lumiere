@@ -41,6 +41,12 @@ public class TraCuuSanPhamUseCase {
         return ketQua.chuyenDoi(sp -> mapper.sangTomTat(sp, tonKho.getOrDefault(sp.getId(), TonKho.TRONG)));
     }
 
+    /** Trang chi tiết gọi một lần mỗi phiên trình duyệt; sản phẩm không có hoặc đã ngừng bán thì bỏ qua. */
+    @Transactional
+    public void ghiNhanLuotXem(Long id) {
+        sanPhamRepository.tangLuotXem(id);
+    }
+
     public SanPhamChiTietDto layTheoId(Long id) {
         return sangChiTiet(sanPhamRepository.timTheoId(id));
     }

@@ -2,12 +2,12 @@ import { motion, useMotionValueEvent, useScroll } from 'framer-motion'
 import { Fish, LayoutDashboard, PackageSearch, ShoppingBag, User } from 'lucide-react'
 import { useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
+import { LogoCuaHang } from '@/entities/cai-dat/ui/LogoCuaHang'
 import { useGioHang } from '@/entities/gio-hang/api'
 import { laNhanSu } from '@/entities/nguoi-dung/model'
 import { usePhienStore } from '@/entities/nguoi-dung/phien'
 import { cn } from '@/shared/lib/cn'
 import { DUONG_DAN } from '@/shared/lib/duongDan'
-import { Logo } from '@/shared/ui/Logo'
 
 const MENU = [
   { den: DUONG_DAN.trangChu, nhan: 'Trang chủ' },
@@ -28,7 +28,7 @@ export function Header() {
   return (
     <motion.header initial={{ y: -80 }} animate={{ y: 0 }} transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }} className="fixed inset-x-0 top-0 z-50 px-4 pt-4">
       <div className={cn('mx-auto flex max-w-7xl items-center justify-between gap-2 rounded-full px-2 py-2.5 sm:px-4 transition-all duration-500 md:px-6', daCuon ? 'glass-strong shadow-[0_10px_40px_-10px_rgb(0_0_0/0.7)]' : 'bg-transparent')}>
-        <Logo />
+        <LogoCuaHang />
         <nav aria-label="Menu chính" className="hidden items-center gap-1 rounded-full bg-white/[.03] p-1 md:flex">
           {MENU.map((muc) => (
             <NavLink

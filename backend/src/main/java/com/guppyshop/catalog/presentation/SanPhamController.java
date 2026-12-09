@@ -15,6 +15,7 @@ import java.util.List;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -54,6 +55,15 @@ public class SanPhamController {
     @GetMapping("/san-pham/slug/{slug}")
     public ApiResponse<SanPhamChiTietDto> theoSlug(@PathVariable String slug) {
         return ApiResponse.ok(traCuuSanPham.layTheoSlug(slug));
+    }
+
+    @Operation(summary = "Ghi nhận một lượt xem trang chi tiết",
+            description = "Dùng để xếp hạng được săn đón nhất cùng với số đã bán; sản phẩm đã ngừng bán không được cộng")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Thành công")
+    @PostMapping("/san-pham/{id}/luot-xem")
+    public ApiResponse<Void> ghiNhanLuotXem(@PathVariable Long id) {
+        traCuuSanPham.ghiNhanLuotXem(id);
+        return ApiResponse.ok(null);
     }
 
     @Operation(summary = "Danh sách dòng cá")

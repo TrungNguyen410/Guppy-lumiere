@@ -1,7 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Pencil, Plus, Trash2 } from 'lucide-react'
+import { Gift, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { layMaGiamGia, suaMaGiamGia, taoMaGiamGia, xoaMaGiamGia, type LuuMaGiamGia, type MaGiamGia } from '@/entities/quan-tri/api'
+import { cn } from '@/shared/lib/cn'
+import { DUONG_DAN } from '@/shared/lib/duongDan'
 import { formatNgay } from '@/shared/lib/formatNgay'
 import { Badge } from '@/shared/ui/Badge'
 import { Button } from '@/shared/ui/Button'
@@ -46,9 +49,15 @@ function FormMa({ ban, khiDong }: { ban: MaGiamGia | null; khiDong: () => void }
           <Input type="datetime-local" required value={m.ngayHetHan.slice(0, 16)} onChange={(su) => setM({ ...m, ngayHetHan: su.target.value })} />
         </Truong>
       </div>
-      <Truong nhan="Số lượt tối đa" goiY="bỏ trống là không giới hạn">
-        <Input type="number" min={1} value={m.soLuotToiDa ?? ''} onChange={(su) => setM({ ...m, soLuotToiDa: su.target.value ? Number(su.target.value) : null })} />
-      </Truong>
+      {ban?.khachHangId ? (
+        <p className="rounded-2xl bg-orchid/10 p-3 text-sm text-slate-300">
+          Voucher tặng riêng cho <b className="text-white">{ban.tenKhachHang}</b>: chỉ tài khoản này dùng được và chỉ 1 lần.
+        </p>
+      ) : (
+        <Truong nhan="Số lượt tối đa" goiY="bỏ trống là không giới hạn">
+          <Input type="number" min={1} value={m.soLuotToiDa ?? ''} onChange={(su) => setM({ ...m, soLuotToiDa: su.target.value ? Number(su.target.value) : null })} />
+        </Truong>
+      )}
       <label className="flex items-center gap-2 text-sm text-slate-300">
         <input type="checkbox" className="accent-aqua" checked={m.kichHoat} onChange={(su) => setM({ ...m, kichHoat: su.target.checked })} /> Đang hoạt động
       </label>
@@ -65,10 +74,13 @@ export function QuanLyKhuyenMai() {
   const danhSach = useQuery({ queryKey: KHOA, queryFn: layMaGiamGia })
   const [moForm, setMoForm] = useState(false)
   const [dangSua, setDangSua] = useState<MaGiamGia | null>(null)
+  const [loai, setLoai] = useState<'tat-ca' | 'chung' | 'tang'>('tat-ca')
+  const dongHienThi = (danhSach.data ?? []).filter((m) => loai === 'tat-ca' || (loai === 'tang') === (m.khachHangId !== null))
+  const soVoucherTang = (danhSach.data ?? []).filter((m) => m.khachHangId !== null).length
   const xoa = useMutation({ mutationFn: xoaMaGiamGia, onSuccess: () => queryClient.invalidateQueries({ queryKey: KHOA }) })
   return (
     <div>
-      <TieuDeQuanTri nhanPhu="Marketing" tieuDe="Khuyến mãi" moTa="Mã giảm giá theo phần trăm, có hạn dùng và có thể giới hạn số lượt.">
+      <TieuDeQuanTri nhanPhu="Marketing" tieuDe="Khuyến mãi" moTa="Mã chung theo phần trăm, có hạn dùng và giới hạn số lượt. Voucher tặng riêng cho khách thân thiết được tạo ở trang Khách hàng › Khách thân thiết.">
         <Button
           onClick={() => {
             setDangSua(null)
@@ -85,12 +97,49 @@ export function QuanLyKhuyenMai() {
       {danhSach.isError && <BaoLoi loi={danhSach.error} thuLai={() => danhSach.refetch()} />}
       {danhSach.data && (
         <div className="rounded-3xl border border-white/10 bg-white/[.03] p-6">
+          <div className="mb-4 flex flex-wrap gap-2">
+            {(
+              [
+                ['tat-ca', `Tất cả (${danhSach.data.length})`],
+                ['chung', `Mã chung (${danhSach.data.length - soVoucherTang})`],
+                ['tang', `Voucher tặng (${soVoucherTang})`],
+              ] as const
+            ).map(([gt, nhan]) => (
+              <button
+                key={gt}
+                type="button"
+                aria-pressed={loai === gt}
+                onClick={() => setLoai(gt)}
+                className={cn(
+                  'cursor-pointer rounded-full border px-3 py-1 text-xs transition',
+                  loai === gt ? 'border-aqua/60 bg-aqua/15 text-aqua' : 'border-white/10 text-slate-300 hover:border-white/30',
+                )}
+              >
+                {nhan}
+              </button>
+            ))}
+          </div>
           <Table
-            dong={danhSach.data}
+            dong={dongHienThi}
             khoaDong={(m) => m.id}
             thongBaoTrong="Chưa có mã giảm giá nào."
             cot={[
-              { tieuDe: 'Mã', hienThi: (m) => <span className="font-mono text-sm">{m.ma}</span> },
+              {
+                tieuDe: 'Mã',
+                hienThi: (m) => (
+                  <>
+                    <span className="font-mono text-sm">{m.ma}</span>
+                    {m.khachHangId !== null && (
+                      <Link
+                        to={`${DUONG_DAN.quanTriKhachHang}?tab=than-thiet&id=${m.khachHangId}`}
+                        className="mt-0.5 flex items-center gap-1 text-xs text-orchid hover:underline"
+                      >
+                        <Gift className="h-3 w-3" /> Tặng {m.tenKhachHang ?? 'khách'}
+                      </Link>
+                    )}
+                  </>
+                ),
+              },
               { tieuDe: 'Giảm', hienThi: (m) => `${m.phanTram}%` },
               { tieuDe: 'Thời hạn', hienThi: (m) => `${formatNgay(m.ngayBatDau)} – ${formatNgay(m.ngayHetHan)}` },
               { tieuDe: 'Đã dùng', hienThi: (m) => (m.soLuotToiDa ? `${m.soLuotDaDung} / ${m.soLuotToiDa}` : m.soLuotDaDung) },
@@ -98,6 +147,7 @@ export function QuanLyKhuyenMai() {
                 tieuDe: 'Trạng thái',
                 hienThi: (m) => {
                   if (!m.kichHoat) return <Badge mau="xam">Đang tắt</Badge>
+                  if (m.soLuotToiDa !== null && m.soLuotDaDung >= m.soLuotToiDa) return <Badge mau="xam">Đã dùng hết</Badge>
                   return new Date(m.ngayHetHan) < new Date() ? <Badge mau="coral">Hết hạn</Badge> : <Badge mau="kelp">Hoạt động</Badge>
                 },
               },

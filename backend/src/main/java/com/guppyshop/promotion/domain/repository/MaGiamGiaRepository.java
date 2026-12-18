@@ -14,6 +14,9 @@ public interface MaGiamGiaRepository {
 
     boolean existsByMa(String ma);
 
+    /** Voucher được tặng của một khách, mới tặng trước. */
+    List<MaGiamGia> findByKhachHangIdOrderByIdDesc(Long khachHangId);
+
     /** Khóa dòng để hai đơn đồng thời không dùng vượt số lượt. */
     Optional<MaGiamGia> khoaTheoMa(String ma);
 

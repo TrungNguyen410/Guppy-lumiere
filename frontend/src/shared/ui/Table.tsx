@@ -19,7 +19,7 @@ export function Table<T>({ cot, dong, khoaDong, thongBaoTrong = 'Chưa có dữ 
         <thead>
           <tr className="text-left text-xs text-slate-500">
             {cot.map((c) => (
-              <th key={c.tieuDe} className="pb-3 font-medium">
+              <th key={c.tieuDe} className="pr-4 pb-3 font-medium last:pr-0">
                 {c.tieuDe}
               </th>
             ))}
@@ -29,7 +29,7 @@ export function Table<T>({ cot, dong, khoaDong, thongBaoTrong = 'Chưa có dữ 
           {dong.map((d) => (
             <tr key={khoaDong(d)} className="border-t border-white/5">
               {cot.map((c) => (
-                <td key={c.tieuDe} className="py-3">
+                <td key={c.tieuDe} className="py-3 pr-4 last:pr-0">
                   {c.hienThi(d)}
                 </td>
               ))}

@@ -1,14 +1,20 @@
 package com.guppyshop.report.infrastructure.persistence;
 
+import com.guppyshop.report.domain.model.DonViThoiGian;
 import com.guppyshop.report.domain.model.SoLieuThongKe.DemTrangThai;
+import com.guppyshop.report.domain.model.SoLieuThongKe.DoanhThuMoc;
 import com.guppyshop.report.domain.model.SoLieuThongKe.DoanhThuNgay;
 import com.guppyshop.report.domain.model.SoLieuThongKe.DonGanDay;
 import com.guppyshop.report.domain.model.SoLieuThongKe.DongBanChay;
+import com.guppyshop.report.domain.model.SoLieuThongKe.KhachThanThiet;
 import com.guppyshop.report.domain.model.SoLieuThongKe.TonKhoTong;
 import com.guppyshop.report.domain.repository.ThongKeRepository;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -32,6 +38,62 @@ class ThongKeRepositoryJdbc implements ThongKeRepository {
                 GROUP BY DATE(d.hoan_tat_luc)
                 """, Map.of("tu", tuNgay.atStartOfDay(), "den", denNgay.plusDays(1).atStartOfDay()),
                 (hang, i) -> new DoanhThuNgay(hang.getDate("ngay").toLocalDate(), hang.getBigDecimal("doanh_thu")));
+    }
+
+    @Override
+    public List<DoanhThuMoc> doanhThuTheo(DonViThoiGian donVi, LocalDate tuNgay, LocalDate denNgay) {
+        String moc = switch (donVi) {
+            case NGAY -> "DATE(d.hoan_tat_luc)";
+            case THANG -> "MAKEDATE(YEAR(d.hoan_tat_luc), 1) + INTERVAL (MONTH(d.hoan_tat_luc) - 1) MONTH";
+            case NAM -> "MAKEDATE(YEAR(d.hoan_tat_luc), 1)";
+        };
+        return jdbc.query("""
+                SELECT %s AS moc, SUM(d.tong_tien - COALESCE(t.so_tien_hoan, 0)) AS doanh_thu, COUNT(*) AS so_don
+                FROM don_hang d
+                LEFT JOIN thanh_toan t ON t.don_hang_id = d.id
+                WHERE d.hoan_tat_luc >= :tu AND d.hoan_tat_luc < :den AND d.trang_thai <> 'DA_HUY'
+                GROUP BY moc
+                ORDER BY moc
+                """.formatted(moc), Map.of("tu", tuNgay.atStartOfDay(), "den", denNgay.plusDays(1).atStartOfDay()),
+                (hang, i) -> new DoanhThuMoc(hang.getDate("moc").toLocalDate(), hang.getBigDecimal("doanh_thu"), hang.getLong("so_don")));
+    }
+
+    @Override
+    public Optional<Integer> namCoDoanhThuDauTien() {
+        return Optional.ofNullable(jdbc.queryForObject(
+                "SELECT MIN(YEAR(hoan_tat_luc)) FROM don_hang WHERE hoan_tat_luc IS NOT NULL AND trang_thai <> 'DA_HUY'",
+                Map.of(), Integer.class));
+    }
+
+    @Override
+    public List<KhachThanThiet> khachThanThiet(LocalDateTime tuLuc, int gioiHan) {
+        Map<String, Object> thamSo = new HashMap<>();
+        thamSo.put("gioiHan", gioiHan);
+        String dieuKienThoiGian = "";
+        if (tuLuc != null) {
+            dieuKienThoiGian = "AND d.hoan_tat_luc >= :tu";
+            thamSo.put("tu", tuLuc);
+        }
+        // Voucher còn dùng được: đang bật, chưa dùng hết lượt, chưa hết hạn
+        return jdbc.query("""
+                SELECT n.id, n.ho_ten, n.email, n.so_dien_thoai,
+                       COUNT(*) AS so_don,
+                       SUM(d.tong_tien - COALESCE(t.so_tien_hoan, 0)) AS chi_tieu,
+                       MAX(d.created_at) AS lan_cuoi,
+                       (SELECT COUNT(*) FROM ma_giam_gia m
+                        WHERE m.khach_hang_id = n.id AND m.kich_hoat = TRUE
+                          AND m.so_luot_da_dung < m.so_luot_toi_da AND m.ngay_het_han > NOW()) AS so_voucher
+                FROM don_hang d
+                JOIN nguoi_dung n ON n.id = d.khach_hang_id
+                LEFT JOIN thanh_toan t ON t.don_hang_id = d.id
+                WHERE n.loai_nguoi_dung = 'KHACH_HANG' AND n.kich_hoat = TRUE
+                  AND d.trang_thai IN ('HOAN_TAT', 'BAO_HANH') %s
+                GROUP BY n.id, n.ho_ten, n.email, n.so_dien_thoai
+                ORDER BY chi_tieu DESC, so_don DESC, lan_cuoi DESC
+                LIMIT :gioiHan
+                """.formatted(dieuKienThoiGian), thamSo, (hang, i) -> new KhachThanThiet(hang.getLong("id"),
+                hang.getString("ho_ten"), hang.getString("email"), hang.getString("so_dien_thoai"), hang.getLong("so_don"),
+                hang.getBigDecimal("chi_tieu"), hang.getTimestamp("lan_cuoi").toLocalDateTime(), hang.getLong("so_voucher")));
     }
 
     @Override

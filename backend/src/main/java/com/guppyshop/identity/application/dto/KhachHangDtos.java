@@ -15,7 +15,7 @@ public final class KhachHangDtos {
     public record CapNhatHoSoCommand(String hoTen, String soDienThoai) {
     }
 
-    public record LuuDiaChiCommand(String hoTenNhan, String soDienThoai, String diaChi, String thanhPho, boolean macDinh) {
+    public record LuuDiaChiCommand(String hoTenNhan, String soDienThoai, String diaChi, String phuongXa, String thanhPho, boolean macDinh) {
     }
 
     @Schema(description = "Hồ sơ khách hàng")
@@ -38,7 +38,14 @@ public final class KhachHangDtos {
             int soDiaChi) {
     }
 
+    /** Nơi giao của một đơn vừa đặt, để ghi nhớ vào sổ địa chỉ. */
+    public record DiaChiGiaoCommand(String hoTenNhan, String soDienThoai, String diaChi, String phuongXa, String thanhPho) {
+    }
+
     @Schema(description = "Địa chỉ trong sổ địa chỉ")
-    public record DiaChiDto(Long id, String hoTenNhan, String soDienThoai, String diaChi, String thanhPho, boolean macDinh) {
+    public record DiaChiDto(Long id, String hoTenNhan, String soDienThoai,
+                            @Schema(description = "Số nhà, tên đường") String diaChi,
+                            @Schema(description = "Phường/xã theo địa giới mới; null là địa chỉ cũ chưa cập nhật") String phuongXa,
+                            String thanhPho, boolean macDinh) {
     }
 }

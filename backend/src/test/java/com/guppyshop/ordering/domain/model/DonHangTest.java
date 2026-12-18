@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 
 class DonHangTest {
 
-    private static final ThongTinNguoiNhan NGUOI_NHAN = new ThongTinNguoiNhan("A", "0901234567", "1 Lê Lợi", "Hà Nội", null);
+    private static final ThongTinNguoiNhan NGUOI_NHAN = new ThongTinNguoiNhan("A", "0901234567", "1 Lê Lợi", "Phường Hoàn Kiếm", "Hà Nội", null);
 
     private static DongMoi dong(long gia, int soLuong) {
         return new DongMoi(1L, "Cá", DonViBan.CAP, GioiTinh.KHONG_AP_DUNG, soLuong, BigDecimal.valueOf(gia));

@@ -44,6 +44,8 @@ export interface DonHang {
   hoTenNhan: string
   sdtNhan: string
   diaChiNhan: string
+  /** Null với đơn đặt trước khi dùng địa giới mới. */
+  phuongXaNhan: string | null
   thanhPhoNhan: string
   ghiChu: string | null
   trangThai: TrangThaiDon
@@ -64,6 +66,7 @@ export interface DatHang {
   hoTen: string
   soDienThoai: string
   diaChi: string
+  phuongXa: string
   thanhPho: string
   ghiChu?: string
   phuongThuc: PhuongThucThanhToan

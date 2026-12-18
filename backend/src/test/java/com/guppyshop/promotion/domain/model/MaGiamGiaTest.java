@@ -45,6 +45,40 @@ class MaGiamGiaTest {
     }
 
     @Test
+    void voucherTangChiNguoiDuocTangDungDuocVaMotLan() {
+        MaGiamGia voucher = MaGiamGia.tangChoKhach("VIP-ABC234", 5L, 15, BAT_DAU, 30);
+
+        assertThat(voucher.laVoucherTang()).isTrue();
+        assertThat(voucher.getSoLuotToiDa()).isEqualTo(1);
+        assertThat(voucher.getNgayHetHan()).isEqualTo(BAT_DAU.plusDays(30));
+        assertThat(voucher.tinhTienGiam(new BigDecimal("200000"), BAT_DAU.plusDays(1), 5L)).isEqualByComparingTo("30000");
+        assertThatThrownBy(() -> voucher.tinhTienGiam(BigDecimal.TEN, BAT_DAU.plusDays(1), 6L))
+                .isInstanceOf(BusinessException.class).hasMessageContaining("tài khoản khác");
+        assertThatThrownBy(() -> voucher.tinhTienGiam(BigDecimal.TEN, BAT_DAU.plusDays(1)))
+                .isInstanceOf(BusinessException.class).hasMessageContaining("đăng nhập");
+
+        voucher.dungMotLuot();
+        assertThatThrownBy(() -> voucher.tinhTienGiam(BigDecimal.TEN, BAT_DAU.plusDays(1), 5L))
+                .isInstanceOf(BusinessException.class).hasMessageContaining("hết lượt");
+    }
+
+    @Test
+    void voucherTangKhongSuaThanhNhieuLuot() {
+        MaGiamGia voucher = MaGiamGia.tangChoKhach("VIP-ABC234", 5L, 15, BAT_DAU, 30);
+
+        assertThatThrownBy(() -> voucher.capNhat(15, BAT_DAU, HET_HAN, null, true)).isInstanceOf(BusinessException.class);
+        assertThatThrownBy(() -> voucher.capNhat(15, BAT_DAU, HET_HAN, 3, true)).isInstanceOf(BusinessException.class);
+        voucher.capNhat(20, BAT_DAU, HET_HAN, 1, false);
+        assertThat(voucher.getPhanTram()).isEqualTo(20);
+    }
+
+    @Test
+    void maChungAiCungDungDuoc() {
+        assertThat(ma(10, null, true).tinhTienGiam(new BigDecimal("100"), TRONG_HAN, 5L)).isEqualByComparingTo("10");
+        assertThat(ma(10, null, true).tinhTienGiam(new BigDecimal("100"), TRONG_HAN, null)).isEqualByComparingTo("10");
+    }
+
+    @Test
     void duLieuSaiBiTuChoi() {
         assertThatThrownBy(() -> ma(0, null, true)).isInstanceOf(BusinessException.class);
         assertThatThrownBy(() -> ma(101, null, true)).isInstanceOf(BusinessException.class);

@@ -22,14 +22,16 @@ public final class DonHangRequests {
     public record DatHangRequest(
             @Schema(example = "Nguyễn Văn A") @NotBlank(message = "Họ tên không được trống") @Size(max = 120) String hoTen,
             @Schema(example = "0901234567") @NotBlank(message = "Số điện thoại không được trống") @Pattern(regexp = SoDienThoai.REGEX, message = SoDienThoai.THONG_BAO) String soDienThoai,
-            @Schema(example = "12 Lê Lợi, Q.1") @NotBlank(message = "Địa chỉ không được trống") @Size(max = 255) String diaChi,
+            @Schema(description = "Số nhà, tên đường", example = "12 Lê Lợi") @NotBlank(message = "Địa chỉ không được trống") @Size(max = 255) String diaChi,
+            @Schema(description = "Phường/xã theo địa giới mới, lấy từ GET /api/dia-gioi/phuong-xa", example = "Phường Sài Gòn")
+            @NotBlank(message = "Vui lòng chọn phường/xã") @Size(max = 60) String phuongXa,
             @Schema(example = "TP. Hồ Chí Minh") @NotBlank(message = "Thành phố không được trống") @Pattern(regexp = ThanhPhoGiao.REGEX, message = "Cá sống chỉ giao tại TP. Hồ Chí Minh, Hà Nội, Đà Nẵng") String thanhPho,
             @Size(max = 500) String ghiChu,
             @NotNull(message = "Chưa chọn phương thức thanh toán") PhuongThucThanhToan phuongThuc,
             @Schema(example = "GUPPY10") @Size(max = 30) String maGiamGia) {
 
         public DatHangCommand sangLenh(ChuGioHang chu) {
-            return new DatHangCommand(chu, hoTen, soDienThoai, diaChi, thanhPho, ghiChu, phuongThuc, maGiamGia);
+            return new DatHangCommand(chu, hoTen, soDienThoai, diaChi, phuongXa, thanhPho, ghiChu, phuongThuc, maGiamGia);
         }
     }
 

@@ -12,7 +12,10 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-/** Mã giảm giá theo %, có hạn dùng và có thể giới hạn số lượt. */
+/**
+ * Mã giảm giá theo %, có hạn dùng và có thể giới hạn số lượt.
+ * Mã có khachHangId là voucher admin tặng riêng một khách: chỉ tài khoản đó dùng được, đúng một lần.
+ */
 @Getter
 @Entity
 @Table(name = "ma_giam_gia")
@@ -23,6 +26,10 @@ public class MaGiamGia extends BaseEntity {
 
     @Column(name = "ma", nullable = false, updatable = false)
     private String ma;
+
+    /** Null với mã chung mọi khách dùng được. */
+    @Column(name = "khach_hang_id", updatable = false)
+    private Long khachHangId;
 
     @Column(name = "phan_tram", nullable = false)
     private int phanTram;
@@ -47,7 +54,27 @@ public class MaGiamGia extends BaseEntity {
         capNhat(phanTram, ngayBatDau, ngayHetHan, soLuotToiDa, kichHoat);
     }
 
+    /** Voucher tặng: dùng được ngay, một lần, trong soNgay ngày. */
+    public static MaGiamGia tangChoKhach(String ma, Long khachHangId, int phanTram, LocalDateTime batDau, int soNgay) {
+        if (khachHangId == null) {
+            throw new BusinessException("Chưa chọn khách được tặng");
+        }
+        if (soNgay < 1) {
+            throw new BusinessException("Voucher phải có hạn dùng ít nhất 1 ngày");
+        }
+        MaGiamGia voucher = new MaGiamGia(ma, phanTram, batDau, batDau.plusDays(soNgay), 1, true);
+        voucher.khachHangId = khachHangId;
+        return voucher;
+    }
+
+    public boolean laVoucherTang() {
+        return khachHangId != null;
+    }
+
     public final void capNhat(int phanTram, LocalDateTime ngayBatDau, LocalDateTime ngayHetHan, Integer soLuotToiDa, boolean kichHoat) {
+        if (khachHangId != null && (soLuotToiDa == null || soLuotToiDa != 1)) {
+            throw new BusinessException("Voucher tặng riêng chỉ dùng được một lần");
+        }
         if (phanTram < 1 || phanTram > 100) {
             throw new BusinessException("Phần trăm giảm phải từ 1 đến 100");
         }
@@ -64,8 +91,23 @@ public class MaGiamGia extends BaseEntity {
         this.kichHoat = kichHoat;
     }
 
-    /** Số tiền được giảm, làm tròn đến đồng; mã không dùng được thì báo lý do cụ thể. */
+    /** Mã chung, người dùng không quan trọng. */
     public BigDecimal tinhTienGiam(BigDecimal tamTinh, LocalDateTime bayGio) {
+        return tinhTienGiam(tamTinh, bayGio, null);
+    }
+
+    /**
+     * Số tiền được giảm, làm tròn đến đồng; mã không dùng được thì báo lý do cụ thể.
+     *
+     * @param nguoiDungId khách hàng đang đặt; null với khách vãng lai
+     */
+    public BigDecimal tinhTienGiam(BigDecimal tamTinh, LocalDateTime bayGio, Long nguoiDungId) {
+        if (khachHangId != null && nguoiDungId == null) {
+            throw new BusinessException("Đây là voucher tặng riêng, vui lòng đăng nhập tài khoản được tặng để dùng");
+        }
+        if (khachHangId != null && !khachHangId.equals(nguoiDungId)) {
+            throw new BusinessException("Voucher này được tặng cho tài khoản khác");
+        }
         if (!kichHoat) {
             throw new BusinessException("Mã giảm giá không còn hoạt động");
         }

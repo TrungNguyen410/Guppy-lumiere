@@ -1,23 +1,25 @@
 import { LOI_SDT, MAU_SDT } from '@/shared/lib/soDienThoai'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { KeyRound, LogOut, MapPin, MessageSquareText, Package, Pencil, ShieldCheck, Star, Trash2, UserRound, Video } from 'lucide-react'
+import { Check, Copy, KeyRound, LogOut, MapPin, MessageSquareText, Package, Pencil, ShieldCheck, Star, Ticket, Trash2, TriangleAlert, UserRound, Video } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { layBaoHanhCuaToi, layLichSuDon } from '@/entities/don-hang/api'
 import { TEN_HINH_THUC_BAO_HANH } from '@/entities/don-hang/model'
 import { NhanTrangThai } from '@/entities/don-hang/ui/NhanTrangThai'
-import { capNhatHoSo, layHoSo, laySoDiaChi, layTongQuanKhachHang, suaDiaChi, themDiaChi, xoaDiaChi } from '@/entities/nguoi-dung/api'
-import { laNhanSu, THANH_PHO_GIAO, type DiaChi, type LuuDiaChi } from '@/entities/nguoi-dung/model'
+import { capNhatHoSo, layHoSo, laySoDiaChi, layTongQuanKhachHang, layVoucherCuaToi, suaDiaChi, themDiaChi, xoaDiaChi } from '@/entities/nguoi-dung/api'
+import { diaChiDayDu, laNhanSu, THANH_PHO_GIAO, type DiaChi, type LuuDiaChi, type TinhTrangVoucher } from '@/entities/nguoi-dung/model'
+import { ChonPhuongXa } from '@/entities/nguoi-dung/ui/ChonPhuongXa'
 import { usePhienStore } from '@/entities/nguoi-dung/phien'
 import { tenLuaChon } from '@/entities/san-pham/model'
 import { FormBaoHanh } from '@/features/bao-hanh/FormBaoHanh'
 import { FormDanhGia, type MucDanhGia } from '@/features/danh-gia/FormDanhGia'
 import { FormDoiMatKhau } from '@/features/doi-mat-khau/FormDoiMatKhau'
+import { chepVanBan } from '@/shared/lib/chepVanBan'
 import { cn } from '@/shared/lib/cn'
 import { DUONG_DAN } from '@/shared/lib/duongDan'
 import { formatNgay, formatNgayGio } from '@/shared/lib/formatNgay'
 import { formatTien } from '@/shared/lib/formatTien'
-import { Badge } from '@/shared/ui/Badge'
+import { Badge, type MauNhan } from '@/shared/ui/Badge'
 import { Button } from '@/shared/ui/Button'
 import { Input, Select, Truong } from '@/shared/ui/Input'
 import { Modal } from '@/shared/ui/Modal'
@@ -152,11 +154,12 @@ function TabMatKhau() {
   )
 }
 
-const DIA_CHI_TRONG: LuuDiaChi = { hoTenNhan: '', soDienThoai: '', diaChi: '', thanhPho: THANH_PHO_GIAO[0], macDinh: false }
+const DIA_CHI_TRONG: LuuDiaChi = { hoTenNhan: '', soDienThoai: '', diaChi: '', phuongXa: '', thanhPho: THANH_PHO_GIAO[0], macDinh: false }
 
 function ModalDiaChi({ dangSua, mo, khiDong }: { dangSua: DiaChi | null; mo: boolean; khiDong: () => void }) {
   const queryClient = useQueryClient()
-  const [d, setD] = useState<LuuDiaChi>(dangSua ?? DIA_CHI_TRONG)
+  const [d, setD] = useState<LuuDiaChi>(dangSua ? { ...dangSua, phuongXa: dangSua.phuongXa ?? '' } : DIA_CHI_TRONG)
+  const [thieuPhuongXa, setThieuPhuongXa] = useState(false)
   const luu = useMutation({
     mutationFn: () => (dangSua ? suaDiaChi(dangSua.id, d) : themDiaChi(d)),
     onSuccess: async () => {
@@ -166,26 +169,41 @@ function ModalDiaChi({ dangSua, mo, khiDong }: { dangSua: DiaChi | null; mo: boo
   })
   const gui = (su: FormEvent) => {
     su.preventDefault()
+    if (!d.phuongXa) {
+      setThieuPhuongXa(true)
+      return
+    }
     luu.mutate()
   }
   return (
     <Modal mo={mo} khiDoi={(m) => !m && khiDong()} tieuDe={dangSua ? 'Sửa địa chỉ' : 'Thêm địa chỉ'}>
       <form className="space-y-4" onSubmit={gui}>
-        <Truong nhan="Người nhận *">
-          <Input required maxLength={120} value={d.hoTenNhan} onChange={(su) => setD({ ...d, hoTenNhan: su.target.value })} />
-        </Truong>
-        <Truong nhan="Số điện thoại *">
-          <Input required pattern={MAU_SDT} title={LOI_SDT} value={d.soDienThoai} onChange={(su) => setD({ ...d, soDienThoai: su.target.value })} />
-        </Truong>
-        <Truong nhan="Địa chỉ *">
-          <Input required maxLength={255} value={d.diaChi} onChange={(su) => setD({ ...d, diaChi: su.target.value })} />
-        </Truong>
-        <Truong nhan="Thành phố *" goiY="cá sống chỉ giao 3 thành phố">
+        {dangSua && !dangSua.phuongXa && (
+          <p className="flex gap-2 rounded-2xl bg-sun/10 p-3 text-xs text-sun">
+            <TriangleAlert className="h-4 w-4 shrink-0" />
+            Địa chỉ này lưu theo địa giới cũ. Chọn lại phường/xã mới và bỏ tên quận/huyện khỏi dòng số nhà.
+          </p>
+        )}
+        <div className="grid grid-cols-2 gap-3">
+          <Truong nhan="Người nhận *">
+            <Input required maxLength={120} value={d.hoTenNhan} onChange={(su) => setD({ ...d, hoTenNhan: su.target.value })} />
+          </Truong>
+          <Truong nhan="Số điện thoại *">
+            <Input required pattern={MAU_SDT} title={LOI_SDT} value={d.soDienThoai} onChange={(su) => setD({ ...d, soDienThoai: su.target.value })} />
+          </Truong>
+        </div>
+        <Truong nhan="Tỉnh/thành phố *" goiY="cá sống chỉ giao 3 thành phố">
           <Select value={d.thanhPho} onChange={(su) => setD({ ...d, thanhPho: su.target.value })}>
             {THANH_PHO_GIAO.map((tp) => (
               <option key={tp}>{tp}</option>
             ))}
           </Select>
+        </Truong>
+        <Truong nhan="Phường/xã *" goiY="địa giới mới từ 01/07/2025" loi={thieuPhuongXa && !d.phuongXa ? 'Vui lòng chọn phường/xã' : undefined}>
+          <ChonPhuongXa thanhPho={d.thanhPho} value={d.phuongXa} onChange={(phuongXa) => setD((cu) => ({ ...cu, phuongXa }))} coLoi={thieuPhuongXa && !d.phuongXa} />
+        </Truong>
+        <Truong nhan="Số nhà, tên đường *">
+          <Input required maxLength={255} placeholder="Ví dụ: 12 Lê Lợi" value={d.diaChi} onChange={(su) => setD({ ...d, diaChi: su.target.value })} />
         </Truong>
         <label className="flex items-center gap-2 text-sm text-slate-300">
           <input type="checkbox" className="accent-aqua" checked={d.macDinh} onChange={(su) => setD({ ...d, macDinh: su.target.checked })} /> Đặt làm mặc định
@@ -217,6 +235,9 @@ function TabDiaChi() {
       >
         Thêm địa chỉ
       </Button>
+      <p className="text-sm text-slate-400">
+        Địa chỉ giao của lần mua đầu tiên được lưu làm mặc định. Khi gửi cá cho người khác, địa chỉ mới được thêm vào sổ, địa chỉ mặc định giữ nguyên.
+      </p>
       <LoiThaoTac loi={xoa.error} />
       {diaChi.data.length === 0 && <Trong noiDung="Bạn chưa lưu địa chỉ nào." />}
       <div className="grid gap-4 md:grid-cols-2">
@@ -224,12 +245,13 @@ function TabDiaChi() {
           <article key={d.id} className="glass rounded-3xl p-5 text-sm">
             <div className="flex items-start justify-between gap-2">
               <p className="font-semibold">{d.hoTenNhan}</p>
-              {d.macDinh && <Badge mau="kelp">Mặc định</Badge>}
+              <span className="flex flex-wrap justify-end gap-1">
+                {d.macDinh && <Badge mau="kelp">Mặc định</Badge>}
+                {!d.phuongXa && <Badge mau="sun">Cần cập nhật phường/xã</Badge>}
+              </span>
             </div>
             <p className="mt-2 text-slate-400">{d.soDienThoai}</p>
-            <p className="text-slate-400">
-              {d.diaChi}, {d.thanhPho}
-            </p>
+            <p className="text-slate-400">{diaChiDayDu(d)}</p>
             <div className="mt-4 flex gap-2">
               <Button
                 kieu="vien"
@@ -270,37 +292,39 @@ function TabDonHang() {
     )
   }
   return (
-    <div className="space-y-4">
+    <div className="glass divide-y divide-white/5 rounded-[28px]">
       {don.data.noiDung.map((d) => (
-        <article key={d.maDon} className="glass rounded-3xl p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <Link to={`${DUONG_DAN.traCuuDon}?maDon=${d.maDon}&sdt=${d.sdtNhan}`} className="font-display font-semibold hover:text-aqua">
-                {d.maDon}
-              </Link>
-              <p className="text-xs text-slate-500">{formatNgayGio(d.taoLuc)}</p>
-            </div>
-            <NhanTrangThai trangThai={d.trangThai} />
+        <article key={d.maDon} className="grid gap-3 px-5 py-4 md:grid-cols-[150px_1fr_auto] md:items-center md:gap-6">
+          <div>
+            <Link to={`${DUONG_DAN.traCuuDon}?maDon=${d.maDon}&sdt=${d.sdtNhan}`} className="font-mono text-sm font-semibold hover:text-aqua">
+              {d.maDon}
+            </Link>
+            <p className="text-xs text-slate-500">{formatNgayGio(d.taoLuc)}</p>
           </div>
-          <div className="mt-4 space-y-2">
+          <ul className="min-w-0 space-y-1 text-sm">
             {d.chiTiet.map((dong) => (
-              <div key={`${dong.sanPhamId}-${dong.donVi}-${dong.gioiTinh}`} className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                <span>
+              <li key={`${dong.sanPhamId}-${dong.donVi}-${dong.gioiTinh}`} className="flex items-center gap-2">
+                <span className="truncate">
                   {dong.tenSanPham}{' '}
                   <span className="text-slate-500">
                     · {tenLuaChon(dong.donVi, dong.gioiTinh)} × {dong.soLuong}
                   </span>
                 </span>
                 {d.trangThai === 'HOAN_TAT' && (
-                  <Button kieu="vien" coNut="nho" onClick={() => setDanhGia({ maDon: d.maDon, sanPhamId: dong.sanPhamId, tenSanPham: dong.tenSanPham })}>
+                  <button
+                    type="button"
+                    onClick={() => setDanhGia({ maDon: d.maDon, sanPhamId: dong.sanPhamId, tenSanPham: dong.tenSanPham })}
+                    className="inline-flex shrink-0 cursor-pointer items-center gap-1 text-xs text-sun hover:underline"
+                  >
                     <Star className="h-3 w-3" /> Đánh giá
-                  </Button>
+                  </button>
                 )}
-              </div>
+              </li>
             ))}
-          </div>
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/5 pt-4">
-            <p className="text-iridescent font-display text-lg font-semibold">{formatTien(d.tongTien)}</p>
+          </ul>
+          <div className="flex flex-wrap items-center gap-3 md:justify-end">
+            <span className="font-semibold tabular-nums">{formatTien(d.tongTien)}</span>
+            <NhanTrangThai trangThai={d.trangThai} />
             {d.conHanBaoHanh && (
               <Button kieu="vien" coNut="nho" onClick={() => setMaBaoHanh(d.maDon)}>
                 <Video className="h-3 w-3" /> Báo cá chết (24h)
@@ -311,6 +335,60 @@ function TabDonHang() {
       ))}
       <FormDanhGia muc={danhGia} khiDong={() => setDanhGia(null)} />
       <FormBaoHanh maDon={maBaoHanh} khiDong={() => setMaBaoHanh(null)} khiXong={() => queryClient.invalidateQueries({ queryKey: ['lich-su-don'] })} />
+    </div>
+  )
+}
+
+const TINH_TRANG_VOUCHER: Record<TinhTrangVoucher, { nhan: string; mau: MauNhan }> = {
+  CON_DUNG: { nhan: 'Dùng được', mau: 'kelp' },
+  DA_DUNG: { nhan: 'Đã dùng', mau: 'xam' },
+  HET_HAN: { nhan: 'Hết hạn', mau: 'coral' },
+  DA_TAT: { nhan: 'Đã thu hồi', mau: 'xam' },
+}
+
+function TheVoucher({ ma, phanTram, ngayHetHan, tinhTrang }: { ma: string; phanTram: number; ngayHetHan: string; tinhTrang: TinhTrangVoucher }) {
+  const [daChep, setDaChep] = useState(false)
+  const conDung = tinhTrang === 'CON_DUNG'
+  return (
+    <article className={cn('glass flex items-center gap-4 rounded-3xl p-5', !conDung && 'opacity-60')}>
+      <span className="grid h-14 w-16 shrink-0 place-items-center rounded-2xl bg-orchid/15 font-display text-base font-bold text-orchid">-{phanTram}%</span>
+      <div className="min-w-0 flex-1">
+        <p className="font-mono font-semibold tracking-wider">{ma}</p>
+        <p className="text-xs text-slate-400">
+          {conDung ? 'Hạn dùng đến' : 'Hạn'} {formatNgay(ngayHetHan)} · dùng 1 lần
+        </p>
+        <Badge mau={TINH_TRANG_VOUCHER[tinhTrang].mau} className="mt-2">
+          {TINH_TRANG_VOUCHER[tinhTrang].nhan}
+        </Badge>
+      </div>
+      {conDung && (
+        <Button
+          kieu="vien"
+          coNut="nho"
+          onClick={async () => {
+            if (await chepVanBan(ma)) setDaChep(true)
+          }}
+        >
+          {daChep ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />} {daChep ? 'Đã chép' : 'Chép mã'}
+        </Button>
+      )}
+    </article>
+  )
+}
+
+function TabVoucher() {
+  const voucher = useQuery({ queryKey: ['voucher-cua-toi'], queryFn: layVoucherCuaToi })
+  if (voucher.isPending) return <DangTai />
+  if (voucher.isError) return <BaoLoi loi={voucher.error} thuLai={() => voucher.refetch()} />
+  if (voucher.data.length === 0) return <Trong noiDung="Bạn chưa có voucher nào. Cửa hàng tặng voucher riêng cho khách mua thường xuyên." />
+  return (
+    <div className="space-y-4">
+      <p className="text-sm text-slate-400">Voucher cửa hàng tặng riêng cho bạn. Mã tự hiện ở bước thanh toán khi bạn đăng nhập.</p>
+      <div className="grid gap-4 md:grid-cols-2">
+        {voucher.data.map((v) => (
+          <TheVoucher key={v.ma} {...v} />
+        ))}
+      </div>
     </div>
   )
 }
@@ -354,6 +432,7 @@ const CAC_TAB = [
   { ma: 'ho-so', nhan: 'Thông tin', icon: UserRound },
   { ma: 'mat-khau', nhan: 'Đổi mật khẩu', icon: KeyRound },
   { ma: 'dia-chi', nhan: 'Sổ địa chỉ', icon: MapPin },
+  { ma: 'voucher', nhan: 'Voucher', icon: Ticket },
   { ma: 'bao-hanh', nhan: 'Bảo hành', icon: ShieldCheck },
 ] as const
 
@@ -402,6 +481,7 @@ export function TaiKhoan() {
         {tab === 'ho-so' && <TabHoSo />}
         {tab === 'mat-khau' && <TabMatKhau />}
         {tab === 'dia-chi' && <TabDiaChi />}
+        {tab === 'voucher' && <TabVoucher />}
         {tab === 'bao-hanh' && <TabBaoHanh />}
       </div>
     </>

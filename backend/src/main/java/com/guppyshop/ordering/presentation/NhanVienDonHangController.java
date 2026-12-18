@@ -2,6 +2,7 @@ package com.guppyshop.ordering.presentation;
 
 import com.guppyshop.common.response.ApiResponse;
 import com.guppyshop.common.response.PageResponse;
+import com.guppyshop.ordering.application.dto.DonHangDtos.DemTrangThaiDto;
 import com.guppyshop.ordering.application.dto.DonHangDtos.DonHangDto;
 import com.guppyshop.ordering.application.usecase.QuanLyDonHangUseCase;
 import com.guppyshop.ordering.presentation.request.BoLocDonHangRequest;
@@ -9,6 +10,7 @@ import com.guppyshop.ordering.presentation.request.DonHangRequests.ChuyenTrangTh
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.util.List;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -35,6 +37,14 @@ public class NhanVienDonHangController {
     @GetMapping
     public ApiResponse<PageResponse<DonHangDto>> danhSach(@ParameterObject BoLocDonHangRequest boLoc) {
         return ApiResponse.ok(PageResponse.tu(quanLyDonHang.danhSachChoNhanVien(boLoc.sangBoLoc(), boLoc.sangPhanTrang())));
+    }
+
+    @Operation(summary = "Số đơn của từng trạng thái", description = "Cùng bộ lọc với danh sách nhưng bỏ qua trangThai, trang, kichThuoc; đủ 7 trạng thái")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Thành công")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Không phải nhân viên")
+    @GetMapping("/dem-trang-thai")
+    public ApiResponse<List<DemTrangThaiDto>> demTheoTrangThai(@ParameterObject BoLocDonHangRequest boLoc) {
+        return ApiResponse.ok(quanLyDonHang.demTheoTrangThai(boLoc.sangBoLoc()));
     }
 
     @Operation(summary = "Chi tiết đơn theo mã", description = "Gồm dòng đơn, lịch sử trạng thái và thanh toán")

@@ -4,8 +4,10 @@ import com.guppyshop.common.domain.PhanTrang;
 import com.guppyshop.common.domain.Trang;
 import com.guppyshop.ordering.domain.model.BoLocDonHang;
 import com.guppyshop.ordering.domain.model.DonHang;
+import com.guppyshop.ordering.domain.model.TrangThaiDon;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public interface DonHangRepository {
@@ -27,4 +29,7 @@ public interface DonHangRepository {
     Trang<DonHang> timChoNhanVien(BoLocDonHang boLoc, PhanTrang phanTrang);
 
     Trang<DonHang> timTheoKhachHang(Long khachHangId, PhanTrang phanTrang);
+
+    /** Số đơn của từng trạng thái theo bộ lọc, bỏ qua điều kiện trạng thái; trạng thái không có đơn sẽ vắng mặt. */
+    Map<TrangThaiDon, Long> demTheoTrangThai(BoLocDonHang boLoc);
 }

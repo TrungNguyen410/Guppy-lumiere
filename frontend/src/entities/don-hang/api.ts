@@ -27,6 +27,12 @@ export async function layDonChoNhanVien(thamSo: BoLocDonHang & { trang?: number;
   return data.duLieu
 }
 
+/** Số đơn mỗi trạng thái theo cùng bộ lọc (bỏ qua trangThai), để hiện trên các tab. */
+export async function demDonTheoTrangThai(boLoc: Omit<BoLocDonHang, 'trangThai'>): Promise<{ trangThai: TrangThaiDon; soDon: number }[]> {
+  const { data } = await axiosClient.get<ApiResponse<{ trangThai: TrangThaiDon; soDon: number }[]>>('/nv/don-hang/dem-trang-thai', { params: boLoc })
+  return data.duLieu
+}
+
 export async function layChiTietDonNhanVien(maDon: string): Promise<DonHang> {
   const { data } = await axiosClient.get<ApiResponse<DonHang>>(`/nv/don-hang/ma/${encodeURIComponent(maDon)}`)
   return data.duLieu

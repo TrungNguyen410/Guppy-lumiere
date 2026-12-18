@@ -1,26 +1,23 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, ArrowRight, Landmark, MapPin, Phone, StickyNote, UserRound, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Landmark, MapPin, Phone, ShieldCheck, StickyNote, UserRound, X } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { chuyenTrangThaiDon, layChiTietDonNhanVien, xacNhanDaNhanTien } from '@/entities/don-hang/api'
-import { HUY_DUOC_O, LUONG_TRANG_THAI, THONG_TIN_THANH_TOAN, THONG_TIN_TRANG_THAI, type TrangThaiDon } from '@/entities/don-hang/model'
+import { HUY_DUOC_O, THONG_TIN_THANH_TOAN, THONG_TIN_TRANG_THAI, type TrangThaiDon, type YeuCauBaoHanh } from '@/entities/don-hang/model'
 import { NhanTrangThai } from '@/entities/don-hang/ui/NhanTrangThai'
 import { usePhienStore } from '@/entities/nguoi-dung/phien'
 import { tenLuaChon } from '@/entities/san-pham/model'
-import { KHOA_DON_NV } from '@/features/duyet-don/useDuyetDon'
+import { buocTiep, KHOA_DON_NV, useThaoTacDon } from '@/features/duyet-don/useDuyetDon'
 import { ModalHuyDon } from '@/features/huy-don/ModalHuyDon'
+import { ModalXuLyBaoHanh } from '@/features/xu-ly-bao-hanh/ModalXuLyBaoHanh'
 import { DUONG_DAN } from '@/shared/lib/duongDan'
 import { formatNgayGio } from '@/shared/lib/formatNgay'
 import { formatTien } from '@/shared/lib/formatTien'
 import { Badge } from '@/shared/ui/Badge'
 import { Button } from '@/shared/ui/Button'
 import { TieuDeQuanTri } from '@/shared/ui/TieuDe'
+import { diaChiDayDu } from '@/entities/nguoi-dung/model'
 import { BaoLoi, DangTai, LoiThaoTac } from '@/shared/ui/TrangThaiDuLieu'
-
-function buocTiep(trangThai: TrangThaiDon): TrangThaiDon | undefined {
-  const i = LUONG_TRANG_THAI.indexOf(trangThai)
-  return i >= 0 ? LUONG_TRANG_THAI[i + 1] : undefined
-}
 
 /** Chi tiết một đơn cho nhân viên và admin: dòng đơn, tiền, thanh toán, lịch sử kèm ghi chú và các thao tác hợp lệ. */
 export function ChiTietDonQuanTri() {
@@ -36,6 +33,8 @@ export function ChiTietDonQuanTri() {
     onSuccess: lamMoi,
   })
   const nhanTien = useMutation({ mutationFn: () => xacNhanDaNhanTien(don.data!.id), onSuccess: lamMoi })
+  const { baoHanh, xuLy } = useThaoTacDon()
+  const [dangXuLy, setDangXuLy] = useState<YeuCauBaoHanh | null>(null)
 
   if (don.isPending) return <DangTai />
   if (don.isError) return <BaoLoi loi={don.error} thuLai={() => don.refetch()} />
@@ -44,10 +43,11 @@ export function ChiTietDonQuanTri() {
   const huyDuoc = HUY_DUOC_O.includes(d.trangThai)
   const canNhanTien = d.thanhToan?.phuongThuc === 'CHUYEN_KHOAN' && d.thanhToan.trangThai === 'CHUA_THANH_TOAN' && d.trangThai !== 'DA_HUY'
   const dangThaoTac = chuyen.isPending || nhanTien.isPending
+  const yeuCau = d.trangThai === 'BAO_HANH' ? baoHanh.data?.noiDung.find((y) => y.maDon === d.maDon && !y.xuLyLuc) : undefined
 
   return (
     <div>
-      <Link to={DUONG_DAN.quanTriDon + '?xem=danh-sach'} className="mb-4 inline-flex items-center gap-2 text-sm text-slate-400 hover:text-white">
+      <Link to={DUONG_DAN.quanTriDon} className="mb-4 inline-flex items-center gap-2 text-sm text-slate-400 hover:text-white">
         <ArrowLeft className="h-4 w-4" /> Danh sách đơn
       </Link>
       <TieuDeQuanTri nhanPhu="Chi tiết đơn" tieuDe={d.maDon} moTa={`Đặt lúc ${formatNgayGio(d.taoLuc)}`}>
@@ -73,10 +73,10 @@ export function ChiTietDonQuanTri() {
             <X className="h-4 w-4" /> Hủy đơn
           </Button>
         )}
-        {d.trangThai === 'BAO_HANH' && (
-          <Link to={DUONG_DAN.quanTriDon} className="text-sm text-aqua hover:underline">
-            Đơn đang bảo hành, xử lý ở bảng đơn
-          </Link>
+        {yeuCau && (
+          <Button onClick={() => setDangXuLy(yeuCau)}>
+            <ShieldCheck className="h-4 w-4" /> Xử lý bảo hành
+          </Button>
         )}
       </div>
       <div className="mb-4 empty:hidden">
@@ -144,7 +144,7 @@ export function ChiTietDonQuanTri() {
                 <Phone className="h-4 w-4 shrink-0 text-aqua" /> {d.sdtNhan}
               </p>
               <p className="flex gap-2">
-                <MapPin className="h-4 w-4 shrink-0 text-aqua" /> {d.diaChiNhan}, {d.thanhPhoNhan}
+                <MapPin className="h-4 w-4 shrink-0 text-aqua" /> {diaChiDayDu({ diaChi: d.diaChiNhan, phuongXa: d.phuongXaNhan, thanhPho: d.thanhPhoNhan })}
               </p>
               {d.ghiChu && (
                 <p className="flex gap-2">
@@ -197,6 +197,18 @@ export function ChiTietDonQuanTri() {
         </div>
       </div>
 
+      <ModalXuLyBaoHanh
+        yeuCau={dangXuLy}
+        khiDong={() => {
+          setDangXuLy(null)
+          xuLy.reset()
+        }}
+        dangLuu={xuLy.isPending}
+        loi={xuLy.error}
+        khiLuu={(ketQua) => {
+          if (dangXuLy) xuLy.mutate({ id: dangXuLy.id, ketQua }, { onSuccess: () => setDangXuLy(null) })
+        }}
+      />
       <ModalHuyDon
         don={moHuy ? d : null}
         dangHuy={chuyen.isPending}

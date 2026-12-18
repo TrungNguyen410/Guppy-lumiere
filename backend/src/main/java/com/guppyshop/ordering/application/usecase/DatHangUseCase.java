@@ -7,6 +7,7 @@ import com.guppyshop.cart.domain.repository.GioHangRepository;
 import com.guppyshop.catalog.domain.model.LuaChonBan;
 import com.guppyshop.catalog.domain.model.SanPham;
 import com.guppyshop.catalog.domain.repository.SanPhamRepository;
+import com.guppyshop.common.domain.DiaGioiHanhChinh;
 import com.guppyshop.common.exception.BusinessException;
 import com.guppyshop.common.exception.NotFoundException;
 import com.guppyshop.identity.domain.model.KhachVangLai;
@@ -68,6 +69,7 @@ public class DatHangUseCase {
 
     @Transactional
     public DonHangDto datHang(DatHangCommand lenh) {
+        DiaGioiHanhChinh.kiemTra(lenh.thanhPho(), lenh.phuongXa());
         GioHang gio = khoaGio(lenh.chu())
                 .filter(g -> !g.getChiTiet().isEmpty())
                 .orElseThrow(() -> new BusinessException("Giỏ hàng đang trống"));
@@ -76,14 +78,14 @@ public class DatHangUseCase {
         BigDecimal tamTinh = cacDong.stream()
                 .map(d -> d.donGia().multiply(BigDecimal.valueOf(d.soLuong())))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-        Optional<KetQuaApMaDto> apMa = apMaGiamGia(lenh.maGiamGia(), tamTinh);
+        Optional<KetQuaApMaDto> apMa = apMaGiamGia(lenh.maGiamGia(), tamTinh, lenh.chu().khachHangId());
 
         NguoiMua nguoiMua = xacDinhNguoiMua(lenh);
         DonHang don = donHangRepository.luu(DonHang.builder()
                 .maDon(taoMaDon.taoMoi())
                 .khachHangId(nguoiMua.laKhachVangLai() ? null : nguoiMua.getId())
                 .nguoiNhan(new ThongTinNguoiNhan(lenh.hoTen().strip(), lenh.soDienThoai(), lenh.diaChi().strip(),
-                        lenh.thanhPho(), lenh.ghiChu()))
+                        lenh.phuongXa(), lenh.thanhPho(), lenh.ghiChu()))
                 .cacDong(cacDong)
                 .giamGia(apMa.map(KetQuaApMaDto::tienGiam).orElse(null))
                 .maGiamGiaId(apMa.map(KetQuaApMaDto::id).orElse(null))
@@ -92,7 +94,7 @@ public class DatHangUseCase {
         ThanhToanDto thanhToan = thanhToanUseCase.khoiTao(lenh.phuongThuc(), don.getId(), don.getMaDon(),
                 lenh.soDienThoai(), don.getTongTien());
 
-        // OBSERVER: kho lắng nghe sự kiện này và giữ tồn ngay trong transaction hiện tại
+        // OBSERVER: kho giữ tồn, sổ địa chỉ của khách ghi nhớ nơi giao, cùng trong transaction hiện tại
         don.ghiNhanDaTao();
         don.laySuKienVaXoa().forEach(suKien::publishEvent);
 
@@ -124,11 +126,12 @@ public class DatHangUseCase {
         return ketQua;
     }
 
-    private Optional<KetQuaApMaDto> apMaGiamGia(String ma, BigDecimal tamTinh) {
+    /** Voucher tặng riêng chỉ người được tặng dùng được, nên cần biết ai đang đặt. */
+    private Optional<KetQuaApMaDto> apMaGiamGia(String ma, BigDecimal tamTinh, Long khachHangId) {
         if (ma == null || ma.isBlank()) {
             return Optional.empty();
         }
-        return Optional.of(maGiamGiaUseCase.apDung(ma, tamTinh));
+        return Optional.of(maGiamGiaUseCase.apDung(ma, tamTinh, khachHangId));
     }
 
     /** ĐA HÌNH: DonHang chỉ cần biết NguoiMua có phải vãng lai không. */

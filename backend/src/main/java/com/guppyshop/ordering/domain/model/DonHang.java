@@ -130,7 +130,9 @@ public class DonHang extends AggregateRoot {
 
     /** Gọi sau khi đã lưu để sự kiện có id đơn. */
     public void ghiNhanDaTao() {
-        ghiNhanSuKien(new DonHangDaTaoEvent(getId(), maDon, dongSuKien()));
+        ghiNhanSuKien(new DonHangDaTaoEvent(getId(), maDon, dongSuKien(), khachHangId,
+                new DonHangDaTaoEvent.NoiGiao(nguoiNhan.getHoTen(), nguoiNhan.getSoDienThoai(), nguoiNhan.getDiaChi(),
+                        nguoiNhan.getPhuongXa(), nguoiNhan.getThanhPho())));
     }
 
     public void chuyenTrangThai(TrangThaiDon dich, String ghiChu) {

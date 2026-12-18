@@ -1,11 +1,13 @@
 package com.guppyshop.promotion.presentation;
 
+import com.guppyshop.common.config.NguoiDungXacThuc;
 import com.guppyshop.common.response.ApiResponse;
 import com.guppyshop.promotion.application.dto.MaGiamGiaDtos.KetQuaApMaDto;
 import com.guppyshop.promotion.application.dto.MaGiamGiaDtos.MaGiamGiaDto;
 import com.guppyshop.promotion.application.usecase.QuanLyMaGiamGiaUseCase;
 import com.guppyshop.promotion.presentation.request.LuuMaGiamGiaRequest;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -13,6 +15,7 @@ import jakarta.validation.constraints.DecimalMin;
 import java.math.BigDecimal;
 import java.util.List;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -42,8 +45,11 @@ public class MaGiamGiaController {
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "422", description = "Mã không tồn tại, hết hạn hoặc hết lượt")
     @SecurityRequirements
     @GetMapping("/ma-giam-gia/kiem-tra")
-    public ApiResponse<KetQuaApMaDto> kiemTra(@RequestParam String ma, @RequestParam @DecimalMin("0") BigDecimal tamTinh) {
-        return ApiResponse.ok(maGiamGia.xemTruoc(ma, tamTinh));
+    public ApiResponse<KetQuaApMaDto> kiemTra(@Parameter(hidden = true) @AuthenticationPrincipal NguoiDungXacThuc nguoiDung,
+                                              @RequestParam String ma, @RequestParam @DecimalMin("0") BigDecimal tamTinh) {
+        // Voucher tặng riêng cần biết khách nào đang hỏi; nhân sự và khách vãng lai coi như không có tài khoản
+        Long khachHangId = nguoiDung != null && "KHACH_HANG".equals(nguoiDung.vaiTro()) ? nguoiDung.id() : null;
+        return ApiResponse.ok(maGiamGia.xemTruoc(ma, tamTinh, khachHangId));
     }
 
     @Operation(summary = "Danh sách mã giảm giá")

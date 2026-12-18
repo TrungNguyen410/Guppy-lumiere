@@ -15,6 +15,18 @@ public final class SoLieuThongKe {
     public record DoanhThuNgay(java.time.LocalDate ngay, BigDecimal doanhThu) {
     }
 
+    /**
+     * Doanh thu một mốc thời gian: một ngày, một tháng (moc là ngày 1) hoặc một năm (moc là 1/1).
+     * Mốc không có đơn sẽ không có trong kết quả đọc từ CSDL.
+     */
+    public record DoanhThuMoc(java.time.LocalDate moc, BigDecimal doanhThu, long soDon) {
+    }
+
+    /** Khách có tài khoản đang hoạt động, xếp theo chi tiêu trên các đơn đã giao xong. */
+    public record KhachThanThiet(long khachHangId, String hoTen, String email, String soDienThoai, long soDonHoanTat,
+                                 BigDecimal tongChiTieu, LocalDateTime lanMuaCuoi, long soVoucherConDung) {
+    }
+
     public record DemTrangThai(String trangThai, long soDon) {
     }
 

@@ -32,6 +32,71 @@ export async function layThongKe(): Promise<ThongKe> {
   return data.duLieu
 }
 
+export type DonViThoiGian = 'NGAY' | 'THANG' | 'NAM'
+
+/** Khớp DiemDoanhThuDto: doanhThu null là mốc chưa tới. */
+export interface DiemBieuDo {
+  nhan: string
+  moTa: string
+  tuNgay: string
+  doanhThu: number | null
+  soDon: number
+}
+
+/** Khớp BieuDoDoanhThuDto của backend. */
+export interface BieuDoDoanhThu {
+  donVi: DonViThoiGian
+  tieuDe: string
+  diem: DiemBieuDo[]
+  tongDoanhThu: number
+  tongSoDon: number
+  tongKyTruoc: number | null
+  tangTruongPhanTram: number | null
+}
+
+/** thang dạng yyyy-MM. */
+export async function layDoanhThuTheoNgay(thang: string): Promise<BieuDoDoanhThu> {
+  const { data } = await axiosClient.get<ApiResponse<BieuDoDoanhThu>>('/admin/thong-ke/doanh-thu/ngay', { params: { thang } })
+  return data.duLieu
+}
+
+export async function layDoanhThuTheoThang(nam: number): Promise<BieuDoDoanhThu> {
+  const { data } = await axiosClient.get<ApiResponse<BieuDoDoanhThu>>('/admin/thong-ke/doanh-thu/thang', { params: { nam } })
+  return data.duLieu
+}
+
+export async function layDoanhThuTheoNam(): Promise<BieuDoDoanhThu> {
+  const { data } = await axiosClient.get<ApiResponse<BieuDoDoanhThu>>('/admin/thong-ke/doanh-thu/nam')
+  return data.duLieu
+}
+
+export type KhoangXepHang = 'NGAY_30' | 'NGAY_90' | 'NGAY_365' | 'TAT_CA'
+
+export const NHAN_KHOANG_XEP_HANG: Record<KhoangXepHang, string> = {
+  NGAY_30: '30 ngày',
+  NGAY_90: '90 ngày',
+  NGAY_365: '12 tháng',
+  TAT_CA: 'Từ trước tới nay',
+}
+
+/** Khớp KhachThanThietDto của backend. */
+export interface KhachThanThiet {
+  hang: number
+  id: number
+  hoTen: string
+  email: string
+  soDienThoai: string | null
+  soDonHoanTat: number
+  tongChiTieu: number
+  lanMuaCuoi: string
+  soVoucherConDung: number
+}
+
+export async function layKhachThanThiet(khoang: KhoangXepHang, gioiHan = 10): Promise<KhachThanThiet[]> {
+  const { data } = await axiosClient.get<ApiResponse<KhachThanThiet[]>>('/admin/thong-ke/khach-than-thiet', { params: { khoang, gioiHan } })
+  return data.duLieu
+}
+
 export interface LuuCaGuppy {
   loai: 'CA_GUPPY'
   ten: string
@@ -116,9 +181,18 @@ export interface MaGiamGia {
   soLuotToiDa: number | null
   soLuotDaDung: number
   kichHoat: boolean
+  /** Voucher tặng riêng: khách được tặng. Null với mã chung. */
+  khachHangId: number | null
+  tenKhachHang: string | null
 }
 
-export type LuuMaGiamGia = Omit<MaGiamGia, 'id' | 'soLuotDaDung'>
+export type LuuMaGiamGia = Omit<MaGiamGia, 'id' | 'soLuotDaDung' | 'khachHangId' | 'tenKhachHang'>
+
+/** Tặng một voucher dùng một lần cho khách; mã do hệ thống sinh (VIP-xxxxxx). */
+export async function tangVoucher(khachHangId: number, duLieu: { phanTram: number; soNgay: number }): Promise<MaGiamGia> {
+  const { data } = await axiosClient.post<ApiResponse<MaGiamGia>>(`/admin/khach-hang/${khachHangId}/voucher`, duLieu)
+  return data.duLieu
+}
 
 export async function layMaGiamGia(): Promise<MaGiamGia[]> {
   const { data } = await axiosClient.get<ApiResponse<MaGiamGia[]>>('/admin/ma-giam-gia')
@@ -183,6 +257,8 @@ export interface DiaChiKhach {
   hoTenNhan: string
   soDienThoai: string
   diaChi: string
+  /** Null với địa chỉ lưu trước khi sáp nhập, cần khách cập nhật. */
+  phuongXa: string | null
   thanhPho: string
   macDinh: boolean
 }

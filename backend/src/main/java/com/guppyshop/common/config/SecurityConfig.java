@@ -42,6 +42,7 @@ public class SecurityConfig {
                         // SePay tự xác thực bằng API key trong header, xem SePayWebhookController
                         .requestMatchers(HttpMethod.POST, "/api/thanh-toan/sepay/webhook").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/san-pham", "/api/san-pham/**", "/api/dong-ca", "/api/cai-dat").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/dia-gioi/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/san-pham/*/luot-xem").permitAll()
                         .requestMatchers("/api/gio-hang", "/api/gio-hang/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/don-hang").permitAll()

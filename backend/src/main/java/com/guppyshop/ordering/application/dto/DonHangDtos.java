@@ -16,8 +16,8 @@ public final class DonHangDtos {
     private DonHangDtos() {
     }
 
-    public record DatHangCommand(ChuGioHang chu, String hoTen, String soDienThoai, String diaChi, String thanhPho,
-                                 String ghiChu, PhuongThucThanhToan phuongThuc, String maGiamGia) {
+    public record DatHangCommand(ChuGioHang chu, String hoTen, String soDienThoai, String diaChi, String phuongXa,
+                                 String thanhPho, String ghiChu, PhuongThucThanhToan phuongThuc, String maGiamGia) {
     }
 
     public record ChuyenTrangThaiCommand(TrangThaiDon trangThai, String ghiChu) {
@@ -27,6 +27,10 @@ public final class DonHangDtos {
     public record ChiTietDonDto(Long sanPhamId, String tenSanPham,
                                 @Schema(description = "Null với phụ kiện") DonViBan donVi,
                                 GioiTinh gioiTinh, int soLuong, BigDecimal donGia, BigDecimal thanhTien) {
+    }
+
+    @Schema(description = "Số đơn của một trạng thái")
+    public record DemTrangThaiDto(TrangThaiDon trangThai, long soDon) {
     }
 
     @Schema(description = "Một lần đổi trạng thái")
@@ -41,7 +45,8 @@ public final class DonHangDtos {
             @Schema(description = "Id tài khoản đặt đơn; null với khách vãng lai và ở API tra cứu công khai") Long khachHangId,
             String hoTenNhan,
             String sdtNhan,
-            String diaChiNhan,
+            @Schema(description = "Số nhà, tên đường") String diaChiNhan,
+            @Schema(description = "Phường/xã theo địa giới mới; null với đơn đặt trước khi có địa giới mới") String phuongXaNhan,
             String thanhPhoNhan,
             String ghiChu,
             TrangThaiDon trangThai,
@@ -59,7 +64,7 @@ public final class DonHangDtos {
 
         /** Ai có mã đơn và SĐT đều tra cứu được, nên không lộ id tài khoản ra ngoài. */
         public DonHangDto anKhachHangId() {
-            return new DonHangDto(id, maDon, khachVangLai, null, hoTenNhan, sdtNhan, diaChiNhan, thanhPhoNhan, ghiChu,
+            return new DonHangDto(id, maDon, khachVangLai, null, hoTenNhan, sdtNhan, diaChiNhan, phuongXaNhan, thanhPhoNhan, ghiChu,
                     trangThai, khachDuocHuy, tamTinh, phiGiao, giamGia, tongTien, chiTiet, lichSu, thanhToan, taoLuc,
                     hoanTatLuc, conHanBaoHanh);
         }

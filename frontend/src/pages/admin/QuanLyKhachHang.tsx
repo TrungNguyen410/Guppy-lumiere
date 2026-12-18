@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Lock, LockOpen, MapPin, Search } from 'lucide-react'
+import { Crown, Lock, LockOpen, MapPin, Search, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { layDonChoNhanVien } from '@/entities/don-hang/api'
@@ -16,6 +16,8 @@ import { PhanTrang } from '@/shared/ui/PhanTrang'
 import { Table, type CotBang } from '@/shared/ui/Table'
 import { TieuDeQuanTri } from '@/shared/ui/TieuDe'
 import { BaoLoi, DangTai, LoiThaoTac } from '@/shared/ui/TrangThaiDuLieu'
+import { cn } from '@/shared/lib/cn'
+import { BangKhachThanThiet } from '@/widgets/KhachThanThiet'
 
 const KHOA = ['quan-tri-khach-hang']
 const KICH_THUOC = 20
@@ -80,7 +82,9 @@ function ChiTietKhach({ id, khiDong }: { id: number; khiDong: () => void }) {
               <li key={dc.id} className="flex gap-2 text-slate-300">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-aqua" />
                 <span>
-                  {dc.hoTenNhan} · {dc.soDienThoai} · {dc.diaChi}, {dc.thanhPho} {dc.macDinh && <Badge mau="aqua">Mặc định</Badge>}
+                  {dc.hoTenNhan} · {dc.soDienThoai} · {[dc.diaChi, dc.phuongXa, dc.thanhPho].filter(Boolean).join(', ')}{' '}
+                  {dc.macDinh && <Badge mau="aqua">Mặc định</Badge>}{' '}
+                  {!dc.phuongXa && <Badge mau="sun">Địa chỉ cũ, chưa có phường/xã</Badge>}
                 </span>
               </li>
             ))}
@@ -190,12 +194,14 @@ export function QuanLyKhachHang() {
   const trangThai = thamSo.get('trangThai') ?? ''
   const trang = Number(thamSo.get('trang') ?? 0)
   const idMo = Number(thamSo.get('id')) || null
+  const tab = thamSo.get('tab') === 'than-thiet' ? 'than-thiet' : 'tat-ca'
 
   const doi = (khoa: string, giaTri: string | null) => {
     const moi = new URLSearchParams(thamSo)
     if (giaTri) moi.set(khoa, giaTri)
     else moi.delete(khoa)
     if (khoa !== 'trang' && khoa !== 'id') moi.delete('trang')
+    if (khoa === 'tab') moi.delete('id')
     setThamSo(moi, { replace: khoa !== 'trang' })
   }
   // Gõ xong 0,3 giây mới tìm để không gọi API theo từng phím
@@ -210,11 +216,39 @@ export function QuanLyKhachHang() {
     queryKey: [...KHOA, tuKhoa, trangThai, trang],
     queryFn: () => layKhachHang({ tuKhoa: tuKhoa || undefined, kichHoat: trangThai === '' ? undefined : trangThai === 'hoat-dong', trang, kichThuoc: KICH_THUOC }),
     placeholderData: keepPreviousData,
+    enabled: tab === 'tat-ca',
   })
 
   return (
     <div>
       <TieuDeQuanTri nhanPhu="Khách hàng" tieuDe="Quản lý khách hàng" moTa="Khách có tài khoản. Chi tiêu chỉ tính đơn đã giao xong và đã trừ tiền hoàn. Khóa tài khoản phải ghi lý do." />
+      <div role="tablist" className="mb-4 inline-flex rounded-full border border-white/10 bg-white/[.03] p-1">
+        {(
+          [
+            ['tat-ca', 'Tất cả khách', Users],
+            ['than-thiet', 'Khách thân thiết', Crown],
+          ] as const
+        ).map(([gt, nhan, Icon]) => (
+          <button
+            key={gt}
+            type="button"
+            role="tab"
+            aria-selected={tab === gt}
+            onClick={() => doi('tab', gt === 'tat-ca' ? null : gt)}
+            className={cn(
+              'inline-flex cursor-pointer items-center gap-2 rounded-full px-4 py-1.5 text-sm transition',
+              tab === gt ? 'bg-white/10 text-white' : 'text-slate-400 hover:text-white',
+            )}
+          >
+            <Icon className="h-4 w-4" /> {nhan}
+          </button>
+        ))}
+      </div>
+      {tab === 'than-thiet' ? (
+        <div className="glass rounded-[28px] p-6">
+          <BangKhachThanThiet moHoSo={(id) => doi('id', String(id))} />
+        </div>
+      ) : (
       <div className="glass rounded-[28px] p-6">
         <div className="flex flex-wrap items-end gap-3">
           <Truong nhan="Tìm kiếm" className="min-w-64 flex-1">
@@ -243,6 +277,7 @@ export function QuanLyKhachHang() {
         </div>
         <PhanTrang trang={trang} tongTrang={danhSach.data?.tongTrang ?? 0} khiDoi={(moi) => doi('trang', String(moi))} />
       </div>
+      )}
       <Modal mo={idMo !== null} khiDoi={(mo) => !mo && doi('id', null)} tieuDe="Hồ sơ khách hàng">
         {idMo !== null && <ChiTietKhach id={idMo} khiDong={() => doi('id', null)} />}
       </Modal>

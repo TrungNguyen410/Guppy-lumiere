@@ -17,6 +17,7 @@ import { formatTien } from '@/shared/lib/formatTien'
 import { Button } from '@/shared/ui/Button'
 import { DauTrang } from '@/shared/ui/TieuDe'
 import { BaoLoi, DangTai, LoiThaoTac } from '@/shared/ui/TrangThaiDuLieu'
+import { diaChiDayDu } from '@/entities/nguoi-dung/model'
 import { ThanhTrangThaiDon } from '@/widgets/ThanhTrangThaiDon'
 
 /** Đơn mẫu để xem ngay khi mở trang, giống ảnh thiết kế; có tham số trên URL thì dùng tham số đó. */
@@ -77,7 +78,7 @@ function KetQuaDon({ don, sdt, lamMoi }: { don: DonHang; sdt: string; lamMoi: ()
             <Phone className="h-4 w-4 shrink-0 text-aqua" /> {don.sdtNhan}
           </p>
           <p className="flex gap-2">
-            <MapPin className="h-4 w-4 shrink-0 text-aqua" /> {don.diaChiNhan}, {don.thanhPhoNhan}
+            <MapPin className="h-4 w-4 shrink-0 text-aqua" /> {diaChiDayDu({ diaChi: don.diaChiNhan, phuongXa: don.phuongXaNhan, thanhPho: don.thanhPhoNhan })}
           </p>
           <p className="flex gap-2">
             <CreditCard className="h-4 w-4 shrink-0 text-aqua" />

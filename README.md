@@ -45,15 +45,16 @@ Dừng dự án: `docker compose down`. Xóa cả dữ liệu để về dữ li
 
 Trang quản trị nằm ở http://localhost:3000/quan-tri.
 
-- **Đơn hàng** (nhân viên và admin): bảng xử lý theo cột trạng thái, hoặc danh sách lọc theo trạng thái, loại khách, thành phố, ngày đặt. Bấm mã đơn để xem chi tiết. Hủy đơn bắt buộc ghi lý do; khách tra cứu đơn thấy lý do này. Chỉ admin xuất được CSV (tối đa 5000 đơn mỗi lần).
-- **Khách hàng** (chỉ admin): tìm theo tên, email, SĐT; xem số đơn, chi tiêu, sổ địa chỉ, đơn gần đây. Khóa tài khoản phải ghi lý do và có hiệu lực ngay.
+- **Tổng quan** (chỉ admin): số liệu hôm nay, ba biểu đồ doanh thu theo ngày (trong tháng), theo tháng (trong năm) và theo năm (5–10 năm gần nhất), mỗi biểu đồ có bảng số liệu và so với cùng kỳ trước. Chọn tháng ở ô *Kỳ xem*; bấm một cột tháng hoặc năm để xem chi tiết kỳ đó. Doanh thu tính theo ngày đơn giao xong, không tính đơn hủy, đã trừ tiền hoàn. Thẻ *Khách thân thiết* hiện top 5 của 12 tháng gần nhất.
+- **Đơn hàng** (nhân viên và admin): một bảng gọn, tab trạng thái có số đơn (Chờ xác nhận, Đã xác nhận, Đang đóng gói, Đang giao, Bảo hành, Hoàn tất, Đã hủy), một hàng lọc theo từ khóa, loại khách, thành phố, ngày đặt. Mỗi dòng có nút làm bước kế tiếp (Xác nhận, Đóng gói, Giao đi, Đã giao), nút đã nhận tiền chuyển khoản, nút hủy và nút xử lý bảo hành. Bấm mã đơn để xem chi tiết. Hủy đơn bắt buộc ghi lý do; khách tra cứu đơn thấy lý do này. Chỉ admin xuất được CSV (tối đa 5000 đơn mỗi lần).
+- **Khách hàng** (chỉ admin): tìm theo tên, email, SĐT; xem số đơn, chi tiêu, sổ địa chỉ, đơn gần đây. Khóa tài khoản phải ghi lý do và có hiệu lực ngay. Tab *Khách thân thiết* xếp hạng khách theo tiền đã chi trên đơn giao xong (30 ngày, 90 ngày, 12 tháng hoặc từ trước tới nay) và có nút *Tặng voucher*.
 - **Nhân viên** (chỉ admin): tạo, sửa, khóa tài khoản nhân viên.
 - **Sản phẩm** (chỉ admin): ô *Giảm giá (%)* (0–90) áp cho mọi đơn vị bán; bảng giá nhập là giá gốc, giá bán do hệ thống tính.
 - **Cài đặt**: admin sửa logo (ảnh dưới 512 KB), tên, khẩu hiệu, hotline, email, địa chỉ, giờ mở cửa, Facebook của cửa hàng; mọi nhân sự sửa họ tên, SĐT và đổi mật khẩu của mình.
 
 Trang chủ có ba hàng sản phẩm lấy thẳng từ dữ liệu: *Cá mới về* (sản phẩm cá thêm gần nhất), *Được săn đón nhất* (điểm = số đã bán × 10 + lượt xem; mỗi trình duyệt tính một lượt xem cho mỗi sản phẩm trong một phiên) và *Đang giảm giá* (mức giảm cao nhất trước, ẩn khi không có sản phẩm nào giảm).
 
-Khách hàng đăng nhập vào **Tài khoản** để xem đơn, sổ địa chỉ, bảo hành; tab *Thông tin* hiện số đơn, tổng chi tiêu, mạng xã hội đã liên kết và cho sửa họ tên, SĐT; tab *Đổi mật khẩu* đổi mật khẩu (tài khoản tạo bằng Google/Facebook thì đặt mật khẩu lần đầu, không cần mật khẩu cũ).
+Khách hàng đăng nhập vào **Tài khoản** để xem đơn, sổ địa chỉ, voucher được tặng, bảo hành; tab *Thông tin* hiện số đơn, tổng chi tiêu, mạng xã hội đã liên kết và cho sửa họ tên, SĐT; tab *Đổi mật khẩu* đổi mật khẩu (tài khoản tạo bằng Google/Facebook thì đặt mật khẩu lần đầu, không cần mật khẩu cũ).
 
 Tra cứu đơn mẫu: `GP24110931` / `0901234567`, `GP24110927` / `0912345678`, `GP24110899` / `0944777999`.
 
@@ -89,6 +90,9 @@ Quy tắc đối soát: tìm mã `GP` + 8 số trong nội dung; đủ tiền th
 - **Số điện thoại:** số di động 10 số, đầu 03, 05, 07, 08 hoặc 09.
 - **Giảm giá sản phẩm:** 0–90%, áp đều cho mọi đơn vị bán, làm tròn lên tới đồng. Mã giảm giá áp tiếp trên tiền hàng đã giảm.
 - **Phí giao:** 50.000đ, miễn phí khi tiền hàng sau giảm giá từ 500.000đ.
+- **Địa chỉ giao:** theo địa giới hành chính sau sáp nhập (từ 01/07/2025): số nhà, tên đường + phường/xã + tỉnh/thành, không còn quận/huyện. Phường/xã chọn từ danh sách (TP. Hồ Chí Minh 167, Hà Nội 126, Đà Nẵng 93; không gồm đặc khu Côn Đảo, Hoàng Sa), backend kiểm tra phường/xã thuộc đúng thành phố. Địa chỉ và đơn cũ lưu trước thay đổi này vẫn giữ, sổ địa chỉ đánh dấu *Cần cập nhật phường/xã*.
+- **Ghi nhớ địa chỉ:** lần mua đầu tiên của khách có tài khoản, nơi giao được lưu làm địa chỉ mặc định. Các lần sau chọn địa chỉ đã lưu, hoặc *Giao đến địa chỉ khác* để gửi cho người khác: địa chỉ mới được thêm vào sổ, địa chỉ mặc định giữ nguyên. Không lưu trùng, tự ghi nhớ tối đa 10 địa chỉ.
+- **Voucher tặng:** admin tặng khách một mã `VIP-xxxxxx` giảm 1–100%, hạn 1–365 ngày, dùng 1 lần, chỉ tài khoản được tặng dùng được (phải đăng nhập). Khách thấy mã ở tab *Voucher* và bấm chọn ngay ở bước thanh toán.
 - **Bảo hành cá chết:** chỉ cho khách có tài khoản, trong 24 giờ sau khi đơn hoàn tất, phải gửi đường dẫn video mở hộp và số cá chết. Nhân viên chọn một trong ba cách:
   - Đổi cá: hệ thống xuất cá từ chính các lô đã bán cho đơn, không quá số cá đã bán.
   - Hoàn tiền cá: không vượt tiền hàng sau giảm giá, không hoàn phí giao, cho phép hoàn một phần.
@@ -112,7 +116,7 @@ Frontend theo chiều `pages → widgets → features → entities → shared`.
 | State | Chuyển trạng thái đơn | `ordering/domain/state/TrangThaiState.java` |
 | Strategy + Factory | Giá và tồn theo đơn vị bán | `catalog/domain/model/ChienLuocBan.java`, `ChienLuocBanFactory.java` |
 | Strategy + Factory | Phương thức thanh toán | `payment/domain/model/ThanhToan.java`, `ThanhToanFactory.java` |
-| Observer | Tạo đơn thì giữ tồn, hủy đơn thì trả tồn và trả lượt mã | `ordering/domain/event`, các `infrastructure/listener` |
+| Observer | Tạo đơn thì giữ tồn và ghi nhớ địa chỉ giao, hủy đơn thì trả tồn và trả lượt mã | `ordering/domain/event`, các `infrastructure/listener` |
 | Builder | Tạo đơn hàng, sản phẩm cá | `DonHang.java`, `CaGuppy.java` |
 | Repository | Domain chỉ biết interface | `domain/repository`, hiện thực ở `infrastructure/persistence` |
 | Template Method | Trình tự CRUD dùng chung | `common/application/BaseCrudService.java` |
@@ -127,11 +131,14 @@ docker run --rm -v "${PWD}\backend:/app" -w /app maven:3.9-eclipse-temurin-21 mv
 Trên macOS, Linux thay `${PWD}\backend` bằng `"$PWD/backend"`.
 
 Các test nghiệp vụ chính:
-- `DatHangUseCaseTest`: đặt hàng cho khách vãng lai và khách hàng, giá, mã giảm giá, lỗi thiếu hàng
+- `DatHangUseCaseTest`: đặt hàng cho khách vãng lai và khách hàng, giá, mã giảm giá, voucher tặng, phường/xã sai thành phố, lỗi thiếu hàng
+- `KhachHangUseCaseTest`: lần mua đầu thành địa chỉ mặc định, giao người khác thêm địa chỉ mới, không lưu trùng
+- `DoanhThuUseCaseTest`: ba biểu đồ doanh thu, mốc chưa tới, so cùng kỳ
+- `MaGiamGiaTest`: mã chung và voucher tặng riêng một khách
 - `TrangThaiStateTest`: toàn bộ các cặp chuyển trạng thái đơn
 - `ChienLuocBanTest`: giá, tồn khả dụng và số cá xuất kho theo từng đơn vị bán
 
-Test giữ và trả tồn cần MySQL thật nên không chạy khi build image. Cần các dịch vụ đang chạy với dữ liệu mới seed, rồi chạy từ thư mục gốc dự án (PowerShell). Tên mạng `guppy_default` lấy theo tên thư mục dự án, đổi lại nếu bạn đặt thư mục tên khác. Ví dụ clone repo về thư mục `Guppy-lumiere` thì tên mạng là `guppy-lumiere_default`; xem tên đúng bằng `docker network ls`:
+Test giữ và trả tồn, ghi nhớ địa chỉ (`GiuTraTonIntegrationTest`, `GhiNhoDiaChiIntegrationTest`) cần MySQL thật nên không chạy khi build image; chúng tự rollback nên chạy được trên CSDL dev. Cần các dịch vụ đang chạy với dữ liệu mới seed, rồi chạy từ thư mục gốc dự án (PowerShell). Tên mạng `guppy_default` lấy theo tên thư mục dự án, đổi lại nếu bạn đặt thư mục tên khác. Ví dụ clone repo về thư mục `Guppy-lumiere` thì tên mạng là `guppy-lumiere_default`; xem tên đúng bằng `docker network ls`:
 
 ```powershell
 docker run --rm --network guppy_default --env-file .env -v "${PWD}\backend:/app" -w /app maven:3.9-eclipse-temurin-21 mvn -B test "-Dgroups=tich-hop" "-DexcludedGroups=khong-co"

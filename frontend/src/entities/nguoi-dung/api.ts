@@ -1,6 +1,6 @@
 import { axiosClient } from '@/shared/api/axiosClient'
 import type { ApiResponse } from '@/shared/types/ApiResponse'
-import type { CauHinhMangXaHoi, DangKy, DiaChi, HoSo, LuuDiaChi, NhaCungCapMangXaHoi, PhienDangNhap, TongQuanKhachHang, VaiTro } from './model'
+import type { CauHinhMangXaHoi, DangKy, DiaChi, HoSo, LuuDiaChi, NhaCungCapMangXaHoi, PhienDangNhap, PhuongXaTheoThanhPho, TongQuanKhachHang, VaiTro, VoucherCuaToi } from './model'
 
 export async function dangNhap(tenDangNhap: string, matKhau: string): Promise<PhienDangNhap> {
   const { data } = await axiosClient.post<ApiResponse<PhienDangNhap>>('/auth/dang-nhap', { tenDangNhap, matKhau })
@@ -55,6 +55,17 @@ export async function suaDiaChi(id: number, duLieu: LuuDiaChi): Promise<DiaChi> 
 
 export async function xoaDiaChi(id: number): Promise<void> {
   await axiosClient.delete(`/khach-hang/dia-chi/${id}`)
+}
+
+/** Danh sách cố định theo địa giới mới, không cần đăng nhập. */
+export async function layPhuongXa(): Promise<PhuongXaTheoThanhPho> {
+  const { data } = await axiosClient.get<ApiResponse<PhuongXaTheoThanhPho>>('/dia-gioi/phuong-xa')
+  return data.duLieu
+}
+
+export async function layVoucherCuaToi(): Promise<VoucherCuaToi[]> {
+  const { data } = await axiosClient.get<ApiResponse<VoucherCuaToi[]>>('/khach-hang/voucher')
+  return data.duLieu
 }
 
 /** Khớp TaiKhoanDto: tài khoản đang đăng nhập, mọi vai trò. */

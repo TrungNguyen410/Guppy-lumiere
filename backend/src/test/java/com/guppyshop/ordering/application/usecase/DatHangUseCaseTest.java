@@ -107,7 +107,7 @@ class DatHangUseCaseTest {
     }
 
     private DatHangCommand lenhKhachVangLai(String maGiamGia) {
-        return new DatHangCommand(new ChuGioHang(null, SESSION), " Nguyễn A ", "0901234567", " 12 Lê Lợi ", "Hà Nội",
+        return new DatHangCommand(new ChuGioHang(null, SESSION), " Nguyễn A ", "0901234567", " 12 Lê Lợi ", "Phường Hoàn Kiếm", "Hà Nội",
                 null, PhuongThucThanhToan.COD, maGiamGia);
     }
 
@@ -139,7 +139,7 @@ class DatHangUseCaseTest {
         when(gioHangRepository.khoaTheoKhachHangId(5L)).thenReturn(Optional.of(gioKhach));
         when(nguoiDungRepository.findById(5L)).thenReturn(Optional.of(khach));
 
-        useCase.datHang(new DatHangCommand(new ChuGioHang(5L, null), "B", "0900000000", "1 Lê Lợi", "Hà Nội",
+        useCase.datHang(new DatHangCommand(new ChuGioHang(5L, null), "B", "0900000000", "1 Lê Lợi", "Phường Hoàn Kiếm", "Hà Nội",
                 null, PhuongThucThanhToan.COD, null));
 
         assertThat(donDaLuu().getKhachHangId()).isEqualTo(5L);
@@ -152,7 +152,7 @@ class DatHangUseCaseTest {
         when(gioHangRepository.khoaTheoKhachHangId(5L)).thenReturn(Optional.of(gioKhach));
         when(nguoiDungRepository.findById(5L)).thenReturn(Optional.of(new NhanVien("NV", "n@x.vn", null, "hash")));
 
-        assertThatThrownBy(() -> useCase.datHang(new DatHangCommand(new ChuGioHang(5L, null), "B", "0900000000", "1", "Hà Nội",
+        assertThatThrownBy(() -> useCase.datHang(new DatHangCommand(new ChuGioHang(5L, null), "B", "0900000000", "1", "Phường Hoàn Kiếm", "Hà Nội",
                 null, PhuongThucThanhToan.COD, null))).isInstanceOf(com.guppyshop.common.exception.NotFoundException.class);
     }
 
@@ -185,8 +185,55 @@ class DatHangUseCaseTest {
     }
 
     @Test
+    void suKienDaTaoMangNoiGiaoVaTaiKhoanDeGhiNhoDiaChi() {
+        GioHang gioKhach = GioHang.choKhachHang(5L);
+        gioKhach.them(ID_SP, LuaChonBan.PHU_KIEN, 1);
+        KhachHang khach = new KhachHang("B", "b@x.vn", "0900000000", "hash");
+        ReflectionTestUtils.setField(khach, "id", 5L);
+        when(gioHangRepository.khoaTheoKhachHangId(5L)).thenReturn(Optional.of(gioKhach));
+        when(nguoiDungRepository.findById(5L)).thenReturn(Optional.of(khach));
+
+        useCase.datHang(new DatHangCommand(new ChuGioHang(5L, null), " Mẹ B ", "0911111111", " 9 Kim Mã ", "Phường Giảng Võ",
+                "Hà Nội", null, PhuongThucThanhToan.COD, null));
+
+        ArgumentCaptor<Object> daPhat = ArgumentCaptor.forClass(Object.class);
+        verify(suKien).publishEvent(daPhat.capture());
+        assertThat(daPhat.getValue()).isInstanceOfSatisfying(DonHangDaTaoEvent.class, e -> {
+            assertThat(e.khachHangId()).isEqualTo(5L);
+            assertThat(e.noiGiao()).isEqualTo(new DonHangDaTaoEvent.NoiGiao("Mẹ B", "0911111111", "9 Kim Mã", "Phường Giảng Võ", "Hà Nội"));
+        });
+        assertThat(donDaLuu().getNguoiNhan().getPhuongXa()).isEqualTo("Phường Giảng Võ");
+    }
+
+    @Test
+    void phuongXaKhongThuocThanhPhoBiTuChoi() {
+        assertThatThrownBy(() -> useCase.datHang(new DatHangCommand(new ChuGioHang(null, SESSION), "A", "0901234567", "1 Lê Lợi",
+                "Phường Sài Gòn", "Hà Nội", null, PhuongThucThanhToan.COD, null)))
+                .isInstanceOf(BusinessException.class).hasMessageContaining("không thuộc Hà Nội");
+
+        verify(donHangRepository, never()).luu(any());
+    }
+
+    @Test
+    void voucherTangCanBietKhachDangDat() {
+        GioHang gioKhach = GioHang.choKhachHang(5L);
+        gioKhach.them(ID_SP, LuaChonBan.PHU_KIEN, 1);
+        KhachHang khach = new KhachHang("B", "b@x.vn", "0900000000", "hash");
+        ReflectionTestUtils.setField(khach, "id", 5L);
+        when(gioHangRepository.khoaTheoKhachHangId(5L)).thenReturn(Optional.of(gioKhach));
+        when(nguoiDungRepository.findById(5L)).thenReturn(Optional.of(khach));
+        when(maGiamGiaUseCase.apDung("VIP-ABC234", new BigDecimal("100000"), 5L))
+                .thenReturn(new KetQuaApMaDto(7L, "VIP-ABC234", 15, new BigDecimal("15000"), new BigDecimal("50000")));
+
+        var ketQua = useCase.datHang(new DatHangCommand(new ChuGioHang(5L, null), "B", "0900000000", "1 Lê Lợi",
+                "Phường Hoàn Kiếm", "Hà Nội", null, PhuongThucThanhToan.COD, "VIP-ABC234"));
+
+        assertThat(ketQua.giamGia()).isEqualByComparingTo("15000");
+    }
+
+    @Test
     void khoiTaoThanhToanTheoTongTienSauGiam() {
-        when(maGiamGiaUseCase.apDung("GUPPY10", new BigDecimal("200000")))
+        when(maGiamGiaUseCase.apDung("GUPPY10", new BigDecimal("200000"), null))
                 .thenReturn(new KetQuaApMaDto(3L, "GUPPY10", 10, new BigDecimal("20000"), new BigDecimal("50000")));
 
         var ketQua = useCase.datHang(lenhKhachVangLai("GUPPY10"));
@@ -201,12 +248,12 @@ class DatHangUseCaseTest {
     void maGiamGiaBoTrongThiKhongApMa() {
         useCase.datHang(lenhKhachVangLai("  "));
 
-        verify(maGiamGiaUseCase, never()).apDung(any(), any());
+        verify(maGiamGiaUseCase, never()).apDung(any(), any(), any());
     }
 
     @Test
     void maGiamGiaLoiThiKhongTaoDon() {
-        when(maGiamGiaUseCase.apDung(any(), any())).thenThrow(new BusinessException("Mã giảm giá đã hết hạn"));
+        when(maGiamGiaUseCase.apDung(any(), any(), any())).thenThrow(new BusinessException("Mã giảm giá đã hết hạn"));
 
         assertThatThrownBy(() -> useCase.datHang(lenhKhachVangLai("HETHAN")))
                 .isInstanceOf(BusinessException.class).hasMessageContaining("hết hạn");
@@ -330,7 +377,7 @@ class DatHangUseCaseTest {
         when(gioHangRepository.khoaTheoKhachHangId(5L)).thenReturn(Optional.of(gioKhach));
         when(nguoiDungRepository.findById(5L)).thenReturn(Optional.of(khach));
 
-        useCase.datHang(new DatHangCommand(new ChuGioHang(5L, SESSION), "B", "0900000000", "1 Lê Lợi", "Hà Nội",
+        useCase.datHang(new DatHangCommand(new ChuGioHang(5L, SESSION), "B", "0900000000", "1 Lê Lợi", "Phường Hoàn Kiếm", "Hà Nội",
                 null, PhuongThucThanhToan.COD, null));
 
         assertThat(gioKhach.getChiTiet()).isEmpty();
@@ -343,7 +390,7 @@ class DatHangUseCaseTest {
         when(thanhToanUseCase.khoiTao(any(), any(), any(), any(), any())).thenReturn(new ThanhToanDto(
                 PhuongThucThanhToan.CHUYEN_KHOAN, null, new BigDecimal("250000"), null, null, "GP12345678", "VCB", "0123", "GUPPY", null));
 
-        var ketQua = useCase.datHang(new DatHangCommand(new ChuGioHang(null, SESSION), "A", "0901234567", "1 Lê Lợi", "Hà Nội",
+        var ketQua = useCase.datHang(new DatHangCommand(new ChuGioHang(null, SESSION), "A", "0901234567", "1 Lê Lợi", "Phường Hoàn Kiếm", "Hà Nội",
                 null, PhuongThucThanhToan.CHUYEN_KHOAN, null));
 
         assertThat(ketQua.thanhToan().noiDungChuyenKhoan()).isEqualTo("GP12345678");

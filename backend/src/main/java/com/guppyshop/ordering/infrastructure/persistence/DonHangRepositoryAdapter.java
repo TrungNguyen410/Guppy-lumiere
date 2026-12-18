@@ -4,10 +4,13 @@ import com.guppyshop.common.domain.PhanTrang;
 import com.guppyshop.common.domain.Trang;
 import com.guppyshop.ordering.domain.model.BoLocDonHang;
 import com.guppyshop.ordering.domain.model.DonHang;
+import com.guppyshop.ordering.domain.model.TrangThaiDon;
 import com.guppyshop.ordering.domain.repository.DonHangRepository;
 import java.util.Collection;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -63,6 +66,18 @@ class DonHangRepositoryAdapter implements DonHangRepository {
                 boLoc.tuNgay() == null ? null : boLoc.tuNgay().atStartOfDay(),
                 boLoc.denNgay() == null ? null : boLoc.denNgay().plusDays(1).atStartOfDay(),
                 moiNhat(phanTrang)));
+    }
+
+    @Override
+    public Map<TrangThaiDon, Long> demTheoTrangThai(BoLocDonHang boLoc) {
+        Map<TrangThaiDon, Long> ketQua = new EnumMap<>(TrangThaiDon.class);
+        jpa.demTheoTrangThai(sangMauLike(boLoc.tuKhoa()), boLoc.khachHangId(),
+                        boLoc.loaiKhach() == BoLocDonHang.LoaiKhach.VANG_LAI, boLoc.loaiKhach() == BoLocDonHang.LoaiKhach.THANH_VIEN,
+                        boLoc.thanhPho(),
+                        boLoc.tuNgay() == null ? null : boLoc.tuNgay().atStartOfDay(),
+                        boLoc.denNgay() == null ? null : boLoc.denNgay().plusDays(1).atStartOfDay())
+                .forEach(dong -> ketQua.put((TrangThaiDon) dong[0], (Long) dong[1]));
+        return ketQua;
     }
 
     @Override

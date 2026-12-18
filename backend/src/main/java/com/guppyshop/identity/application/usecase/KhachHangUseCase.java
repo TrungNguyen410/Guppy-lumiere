@@ -4,6 +4,7 @@ import com.guppyshop.common.exception.BusinessException;
 import com.guppyshop.common.exception.NotFoundException;
 import com.guppyshop.identity.application.dto.KhachHangDtos.CapNhatHoSoCommand;
 import com.guppyshop.identity.application.dto.KhachHangDtos.DiaChiDto;
+import com.guppyshop.identity.application.dto.KhachHangDtos.DiaChiGiaoCommand;
 import com.guppyshop.identity.application.dto.KhachHangDtos.HoSoDto;
 import com.guppyshop.identity.application.dto.KhachHangDtos.LuuDiaChiCommand;
 import com.guppyshop.identity.application.dto.KhachHangDtos.TongQuanKhachHangDto;
@@ -24,6 +25,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional
 public class KhachHangUseCase {
+
+    /** Sổ địa chỉ tự ghi nhớ nơi giao đến khi đủ số này thì thôi, khách tự thêm tay vẫn được. */
+    static final int SO_DIA_CHI_TU_GHI_NHO = 10;
 
     private final NguoiDungRepository nguoiDungRepository;
     private final DiaChiRepository diaChiRepository;
@@ -74,7 +78,7 @@ public class KhachHangUseCase {
     public DiaChiDto themDiaChi(Long khachHangId, LuuDiaChiCommand lenh) {
         List<DiaChi> hienCo = timDiaChi(khachHangId);
         DiaChi moi = diaChiRepository.save(new DiaChi(khachHangId, lenh.hoTenNhan().strip(), lenh.soDienThoai(),
-                lenh.diaChi().strip(), lenh.thanhPho()));
+                lenh.diaChi().strip(), lenh.phuongXa(), lenh.thanhPho()));
         // Địa chỉ đầu tiên luôn là mặc định
         if (lenh.macDinh() || hienCo.isEmpty()) {
             datLamMacDinh(moi, hienCo);
@@ -84,11 +88,31 @@ public class KhachHangUseCase {
 
     public DiaChiDto suaDiaChi(Long khachHangId, Long diaChiId, LuuDiaChiCommand lenh) {
         DiaChi diaChi = layDiaChiCuaKhach(khachHangId, diaChiId);
-        diaChi.capNhat(lenh.hoTenNhan().strip(), lenh.soDienThoai(), lenh.diaChi().strip(), lenh.thanhPho());
+        diaChi.capNhat(lenh.hoTenNhan().strip(), lenh.soDienThoai(), lenh.diaChi().strip(), lenh.phuongXa(), lenh.thanhPho());
         if (lenh.macDinh()) {
             datLamMacDinh(diaChi, timDiaChi(khachHangId));
         }
         return mapper.sangDiaChi(diaChi);
+    }
+
+    /**
+     * Gọi khi khách đặt đơn xong. Lần mua đầu (sổ trống) thì nơi giao thành địa chỉ mặc định.
+     * Giao đến nơi mới (ví dụ gửi cho người khác) thì thêm vào sổ, địa chỉ mặc định giữ nguyên.
+     * Nơi giao đã có trong sổ thì không lưu trùng.
+     */
+    public void ghiNhoDiaChiGiao(Long khachHangId, DiaChiGiaoCommand giao) {
+        List<DiaChi> hienCo = timDiaChi(khachHangId);
+        String hoTen = giao.hoTenNhan().strip();
+        String diaChi = giao.diaChi().strip();
+        boolean daCo = hienCo.stream()
+                .anyMatch(d -> d.trungVoi(hoTen, giao.soDienThoai(), diaChi, giao.phuongXa(), giao.thanhPho()));
+        if (daCo || hienCo.size() >= SO_DIA_CHI_TU_GHI_NHO) {
+            return;
+        }
+        DiaChi moi = diaChiRepository.save(new DiaChi(khachHangId, hoTen, giao.soDienThoai(), diaChi, giao.phuongXa(), giao.thanhPho()));
+        if (hienCo.isEmpty()) {
+            moi.datMacDinh(true);
+        }
     }
 
     public void xoaDiaChi(Long khachHangId, Long diaChiId) {

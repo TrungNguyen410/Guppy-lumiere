@@ -22,7 +22,7 @@ public interface DonHangMapper {
     default DonHangDto sangDto(DonHang don, ThanhToanDto thanhToan) {
         return new DonHangDto(don.getId(), don.getMaDon(), don.laKhachVangLai(), don.getKhachHangId(),
                 don.getNguoiNhan().getHoTen(), don.getNguoiNhan().getSoDienThoai(), don.getNguoiNhan().getDiaChi(),
-                don.getNguoiNhan().getThanhPho(), don.getNguoiNhan().getGhiChu(),
+                don.getNguoiNhan().getPhuongXa(), don.getNguoiNhan().getThanhPho(), don.getNguoiNhan().getGhiChu(),
                 don.getTrangThai(), don.khachDuocHuy(),
                 don.getTamTinh(), don.getPhiGiao(), don.getGiamGia(), don.getTongTien(),
                 don.getChiTiet().stream().map(this::sangChiTiet).toList(),

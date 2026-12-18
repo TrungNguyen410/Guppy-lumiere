@@ -60,12 +60,13 @@ public class XuatDonHangCsvUseCase {
         } while (cacDon.size() < ketQua.tongPhanTu() && !ketQua.noiDung().isEmpty());
 
         StringBuilder csv = new StringBuilder(BOM);
-        dong(csv, List.of("Mã đơn", "Ngày đặt", "Người nhận", "Loại khách", "Số điện thoại", "Địa chỉ", "Thành phố",
+        dong(csv, List.of("Mã đơn", "Ngày đặt", "Người nhận", "Loại khách", "Số điện thoại", "Địa chỉ", "Phường/xã", "Thành phố",
                 "Trạng thái", "Phương thức", "Thanh toán", "Tạm tính", "Giảm giá", "Phí giao", "Tổng tiền", "Đã hoàn", "Sản phẩm"));
         for (DonHangDto d : cacDon) {
             ThanhToanDto tt = d.thanhToan();
             dong(csv, List.of(d.maDon(), d.taoLuc() == null ? "" : d.taoLuc().format(NGAY_GIO), d.hoTenNhan(),
-                    d.khachVangLai() ? "Vãng lai" : "Thành viên", d.sdtNhan(), d.diaChiNhan(), d.thanhPhoNhan(),
+                    d.khachVangLai() ? "Vãng lai" : "Thành viên", d.sdtNhan(), d.diaChiNhan(),
+                    d.phuongXaNhan() == null ? "" : d.phuongXaNhan(), d.thanhPhoNhan(),
                     TEN_TRANG_THAI.get(d.trangThai()),
                     tt == null ? "" : tt.phuongThuc() == PhuongThucThanhToan.COD ? "COD" : "Chuyển khoản",
                     tt == null || tt.trangThai() == null ? "" : TEN_THANH_TOAN.get(tt.trangThai()),

@@ -5,6 +5,7 @@ import com.guppyshop.common.domain.Trang;
 import com.guppyshop.common.exception.BusinessException;
 import com.guppyshop.common.exception.NotFoundException;
 import com.guppyshop.ordering.application.dto.DonHangDtos.ChuyenTrangThaiCommand;
+import com.guppyshop.ordering.application.dto.DonHangDtos.DemTrangThaiDto;
 import com.guppyshop.ordering.application.dto.DonHangDtos.DonHangDto;
 import com.guppyshop.ordering.application.mapper.DonHangMapper;
 import com.guppyshop.ordering.domain.model.BoLocDonHang;
@@ -13,6 +14,7 @@ import com.guppyshop.ordering.domain.model.TrangThaiDon;
 import com.guppyshop.ordering.domain.repository.DonHangRepository;
 import com.guppyshop.payment.application.dto.ThanhToanDto;
 import com.guppyshop.payment.application.usecase.ThanhToanUseCase;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import org.springframework.context.ApplicationEventPublisher;
@@ -78,6 +80,15 @@ public class QuanLyDonHangUseCase {
     @Transactional(readOnly = true)
     public Trang<DonHangDto> danhSachChoNhanVien(BoLocDonHang boLoc, PhanTrang phanTrang) {
         return sangTrangDto(donHangRepository.timChoNhanVien(boLoc, phanTrang));
+    }
+
+    /** Đủ mọi trạng thái theo thứ tự xử lý, trạng thái không có đơn là 0; dùng cho các tab trên trang đơn hàng. */
+    @Transactional(readOnly = true)
+    public List<DemTrangThaiDto> demTheoTrangThai(BoLocDonHang boLoc) {
+        Map<TrangThaiDon, Long> dem = donHangRepository.demTheoTrangThai(boLoc);
+        return Arrays.stream(TrangThaiDon.values())
+                .map(t -> new DemTrangThaiDto(t, dem.getOrDefault(t, 0L)))
+                .toList();
     }
 
     @Transactional(readOnly = true)

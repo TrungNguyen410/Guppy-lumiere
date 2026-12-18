@@ -28,12 +28,14 @@ public final class KhachHangRequests {
     public record LuuDiaChiRequest(
             @NotBlank(message = "Họ tên người nhận không được trống") @Size(max = 120) String hoTenNhan,
             @NotBlank(message = "Số điện thoại không được trống") @Pattern(regexp = SoDienThoai.REGEX, message = SoDienThoai.THONG_BAO) String soDienThoai,
-            @NotBlank(message = "Địa chỉ không được trống") @Size(max = 255) String diaChi,
+            @Schema(description = "Số nhà, tên đường", example = "9 Kim Mã") @NotBlank(message = "Địa chỉ không được trống") @Size(max = 255) String diaChi,
+            @Schema(description = "Phường/xã theo địa giới mới, lấy từ GET /api/dia-gioi/phuong-xa", example = "Phường Giảng Võ")
+            @NotBlank(message = "Vui lòng chọn phường/xã") @Size(max = 60) String phuongXa,
             @Schema(example = "Hà Nội") @NotBlank(message = "Thành phố không được trống") @Pattern(regexp = ThanhPhoGiao.REGEX, message = "Cá sống chỉ giao tại TP. Hồ Chí Minh, Hà Nội, Đà Nẵng") String thanhPho,
             boolean macDinh) {
 
         public LuuDiaChiCommand sangLenh() {
-            return new LuuDiaChiCommand(hoTenNhan, soDienThoai, diaChi, thanhPho, macDinh);
+            return new LuuDiaChiCommand(hoTenNhan, soDienThoai, diaChi, phuongXa, thanhPho, macDinh);
         }
     }
 }

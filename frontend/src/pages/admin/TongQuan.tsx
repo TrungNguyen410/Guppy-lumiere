@@ -3,7 +3,6 @@ import { DUONG_DAN } from '@/shared/lib/duongDan'
 import { useQuery } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
 import { Fish, ShoppingCart, Skull, TrendingUp } from 'lucide-react'
-import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { THONG_TIN_TRANG_THAI } from '@/entities/don-hang/model'
 import { NhanTrangThai } from '@/entities/don-hang/ui/NhanTrangThai'
 import { layThongKe, type ThongKe } from '@/entities/quan-tri/api'
@@ -11,6 +10,8 @@ import { formatTien } from '@/shared/lib/formatTien'
 import { Table } from '@/shared/ui/Table'
 import { TieuDeQuanTri } from '@/shared/ui/TieuDe'
 import { BaoLoi, DangTai } from '@/shared/ui/TrangThaiDuLieu'
+import { DoanhThuTheoKy } from '@/widgets/DoanhThuTheoKy'
+import { TheKhachThanThiet } from '@/widgets/KhachThanThiet'
 
 interface OChiSoProps {
   icon: typeof Fish
@@ -35,49 +36,9 @@ function OChiSo({ icon: Icon, nhan, giaTri, phu, mau, thuTu }: OChiSoProps) {
   )
 }
 
-const dinhDangTrieu = (so: number) => `${(so / 1_000_000).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} tr`
-
 function moTaTangTruong(phanTram: number | null): string {
   if (phanTram === null) return 'Hôm qua chưa có doanh thu'
   return `${phanTram >= 0 ? '▲' : '▼'} ${Math.abs(phanTram).toLocaleString('vi-VN')}% so với hôm qua`
-}
-
-/** Một chuỗi số theo thời gian nên chỉ cần vùng một màu, tiêu đề đã nói rõ nội dung. */
-function BieuDoDoanhThu({ thongKe }: { thongKe: ThongKe }) {
-  return (
-    <div className="rounded-3xl border border-white/10 bg-white/[.03] p-6">
-      <div className="flex items-end justify-between">
-        <div>
-          <p className="font-display font-semibold">Doanh thu 7 ngày</p>
-          <p className="text-xs text-slate-500">Đơn vị: triệu đồng</p>
-        </div>
-        <p className="font-display text-2xl font-semibold">{dinhDangTrieu(thongKe.tongDoanhThu7Ngay)}</p>
-      </div>
-      <div className="mt-4 h-56">
-        <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={thongKe.doanhThu7Ngay} margin={{ top: 8, right: 8, bottom: 0, left: -24 }}>
-            <defs>
-              <linearGradient id="vung-doanh-thu" x1="0" x2="0" y1="0" y2="1">
-                <stop offset="0" stopColor="#22d3ee" stopOpacity={0.35} />
-                <stop offset="1" stopColor="#22d3ee" stopOpacity={0} />
-              </linearGradient>
-            </defs>
-            <CartesianGrid vertical={false} stroke="rgb(255 255 255 / 0.06)" />
-            <XAxis dataKey="nhan" axisLine={false} tickLine={false} tick={{ fill: '#94a3b8', fontSize: 11 }} />
-            <YAxis axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 10 }} tickFormatter={(v: number) => String(v / 1_000_000)} />
-            <Tooltip
-              cursor={{ stroke: 'rgb(255 255 255 / 0.2)', strokeDasharray: '3 3' }}
-              contentStyle={{ background: '#0c2340', border: '1px solid rgb(255 255 255 / 0.15)', borderRadius: 8, fontSize: 12 }}
-              labelStyle={{ color: '#94a3b8' }}
-              itemStyle={{ color: '#e2e8f0' }}
-              formatter={(giaTri) => [formatTien(Number(giaTri)), 'Doanh thu']}
-            />
-            <Area type="linear" dataKey="doanhThu" stroke="#22d3ee" strokeWidth={2} fill="url(#vung-doanh-thu)" dot={{ r: 4, fill: '#030814', stroke: '#22d3ee', strokeWidth: 2 }} activeDot={{ r: 6, fill: '#030814', stroke: '#22d3ee', strokeWidth: 2 }} />
-          </AreaChart>
-        </ResponsiveContainer>
-      </div>
-    </div>
-  )
 }
 
 function DonTheoTrangThai({ thongKe }: { thongKe: ThongKe }) {
@@ -141,9 +102,10 @@ export function TongQuan() {
         <OChiSo thuTu={2} icon={Fish} nhan="Cá tồn trong các lô" giaTri={tk.tongCaTon.toLocaleString('vi-VN')} phu={`${tk.soLoDangNuoi} lô đang nuôi`} mau="#c084fc" />
         <OChiSo thuTu={3} icon={Skull} nhan="Hao hụt tháng này" giaTri={`${tk.haoHutThangNay} con`} phu={`≈ ${tk.tiLeHaoHutPhanTram.toLocaleString('vi-VN')}% tổng đàn`} mau="#fb7185" />
       </div>
-      <div className="grid gap-6 xl:grid-cols-[1.6fr_1fr]">
-        <BieuDoDoanhThu thongKe={tk} />
+      <DoanhThuTheoKy />
+      <div className="grid gap-6 xl:grid-cols-2">
         <DonTheoTrangThai thongKe={tk} />
+        <TheKhachThanThiet />
       </div>
       <div className="grid gap-6 xl:grid-cols-[1fr_1.6fr]">
         <DongBanChay thongKe={tk} />

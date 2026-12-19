@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery, type UseQueryResult } from '@tanstack/react-query'
 import { BarChart3, Table2 } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import {
   layDoanhThuTheoNam,
@@ -38,6 +38,110 @@ function vachChia(lonNhat: number): number[] {
 function thangHienTai(): string {
   const d = new Date()
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+}
+
+function homNayISO(): string {
+  const d = new Date()
+  return `${thangHienTai()}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+const TEN_THU = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']
+
+/**
+ * Bậc màu tuần tự một sắc độ (sky) cho nền tối: doanh thu càng cao ô càng sáng.
+ * Chữ trên ô tối dùng màu sáng, trên ô sáng dùng màu tối để đủ tương phản.
+ */
+const BAC_MAU = [
+  { nen: '#0c4a6e', chu: 'text-sky-50' },
+  { nen: '#0369a1', chu: 'text-white' },
+  { nen: '#0ea5e9', chu: 'text-[#04111f]' },
+  { nen: '#7dd3fc', chu: 'text-[#04111f]' },
+]
+
+function bacCua(doanhThu: number, lonNhat: number): number {
+  if (doanhThu <= 0 || lonNhat <= 0) return -1
+  return Math.min(BAC_MAU.length - 1, Math.ceil((doanhThu / lonNhat) * BAC_MAU.length) - 1)
+}
+
+/** Lịch dạng lưới của một tháng, hàng là tuần (T2 → CN), chỉ có ô tới hôm nay. */
+function LuoiNgay({ bieuDo }: { bieuDo: BieuDoDoanhThu }) {
+  const diem = bieuDo.diem
+  if (diem.length === 0) {
+    return <p className="py-10 text-center text-sm text-slate-500">Tháng này chưa bắt đầu.</p>
+  }
+  const [nam, thang, ngay] = diem[0].tuNgay.split('-').map(Number)
+  const lech = (new Date(nam, thang - 1, ngay).getDay() + 6) % 7
+  const lonNhat = Math.max(0, ...diem.map((d) => d.doanhThu ?? 0))
+  const caoNhat = diem.find((d) => lonNhat > 0 && d.doanhThu === lonNhat)
+  const homNay = homNayISO()
+
+  return (
+    <div>
+      <div className="grid grid-cols-7 gap-1.5 text-center text-[11px] font-medium text-slate-500" aria-hidden>
+        {TEN_THU.map((t) => (
+          <span key={t}>{t}</span>
+        ))}
+      </div>
+      <div className="mt-1.5 grid grid-cols-7 gap-1.5" role="list" aria-label={`Doanh thu từng ngày ${bieuDo.tieuDe}`}>
+        {Array.from({ length: lech }, (_, i) => (
+          <div key={`trong-${i}`} aria-hidden />
+        ))}
+        {diem.map((d, i) => {
+          const tien = d.doanhThu ?? 0
+          const bac = bacCua(tien, lonNhat)
+          const cot = (lech + i) % 7
+          const laHomNay = d.tuNgay === homNay
+          return (
+            <div
+              key={d.tuNgay}
+              role="listitem"
+              tabIndex={0}
+              aria-label={`${d.moTa}: ${formatTien(tien)}, ${d.soDon} đơn`}
+              className={cn(
+                'group relative flex h-14 flex-col justify-between rounded-lg px-1.5 py-1 outline-none sm:h-16 sm:px-2',
+                'focus-visible:ring-2 focus-visible:ring-aqua',
+                bac < 0 ? 'border border-white/[.06] bg-white/[.03] text-slate-500' : BAC_MAU[bac].chu,
+                laHomNay && 'ring-2 ring-white/80',
+              )}
+              style={bac < 0 ? undefined : { backgroundColor: BAC_MAU[bac].nen }}
+            >
+              <span className="text-[11px] font-medium leading-none sm:text-xs">{d.nhan}</span>
+              <span className="hidden truncate text-right text-[11px] font-semibold tabular-nums sm:block sm:text-xs">
+                {tien > 0 ? soGon(tien) : ''}
+              </span>
+              <div
+                role="tooltip"
+                className={cn(
+                  'pointer-events-none absolute bottom-full z-20 mb-2 hidden w-max group-hover:block group-focus-visible:block',
+                  cot < 2 ? 'left-0' : cot > 4 ? 'right-0' : 'left-1/2 -translate-x-1/2',
+                )}
+              >
+                <NoiDungTooltip diem={d} />
+              </div>
+            </div>
+          )
+        })}
+      </div>
+      <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[11px] text-slate-500">
+        <span className="flex items-center gap-1.5">
+          Ít
+          {BAC_MAU.map((b) => (
+            <span key={b.nen} className="h-3 w-5 rounded-sm" style={{ backgroundColor: b.nen }} />
+          ))}
+          Nhiều
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="h-3 w-5 rounded-sm border border-white/[.06] bg-white/[.03]" />
+          Không có doanh thu
+        </span>
+        {caoNhat && (
+          <span className="sm:ml-auto">
+            Cao nhất {caoNhat.moTa.split(', ')[1]?.slice(0, 5)}: <span className="text-slate-300">{formatTien(lonNhat)}</span>
+          </span>
+        )}
+      </div>
+    </div>
+  )
 }
 
 interface PhanBieuDo {
@@ -107,9 +211,11 @@ interface TheBieuDoProps extends PhanBieuDo {
   kyTruoc?: string
   cao?: string
   goiY?: string
+  /** Vẽ thay cho biểu đồ cột mặc định. */
+  noiDung?: (bieuDo: BieuDoDoanhThu) => ReactNode
 }
 
-function TheBieuDo({ tieuDe, truyVan, kyTruoc, dangChon, khiChon, cao = 'h-56', goiY }: TheBieuDoProps) {
+function TheBieuDo({ tieuDe, truyVan, kyTruoc, dangChon, khiChon, cao = 'h-56', goiY, noiDung }: TheBieuDoProps) {
   const [xemBang, setXemBang] = useState(false)
   const bieuDo = truyVan.data
   const vach = vachChia(Math.max(0, ...(bieuDo?.diem ?? []).map((d) => d.doanhThu ?? 0)))
@@ -146,6 +252,8 @@ function TheBieuDo({ tieuDe, truyVan, kyTruoc, dangChon, khiChon, cao = 'h-56', 
           <div className={cn(cao, 'animate-pulse rounded-2xl bg-white/[.03]')} />
         ) : xemBang ? (
           <BangSoLieu bieuDo={bieuDo} />
+        ) : noiDung ? (
+          noiDung(bieuDo)
         ) : (
           <div className={cao}>
             <ResponsiveContainer width="100%" height="100%">
@@ -185,7 +293,7 @@ function TheBieuDo({ tieuDe, truyVan, kyTruoc, dangChon, khiChon, cao = 'h-56', 
 }
 
 /**
- * Ba biểu đồ doanh thu dùng chung một bộ chọn kỳ: chọn tháng thì biểu đồ ngày hiện tháng đó,
+ * Ba biểu đồ doanh thu dùng chung một bộ chọn kỳ: chọn tháng thì lưới ngày hiện tháng đó (tới hôm nay),
  * biểu đồ tháng hiện năm của tháng đó và làm nổi tháng đang xem, biểu đồ năm làm nổi năm đang xem.
  * Bấm một cột tháng hoặc năm để chuyển kỳ.
  */
@@ -223,7 +331,13 @@ export function DoanhThuTheoKy() {
       </div>
       <p className="-mt-2 text-xs text-slate-500">Tính theo ngày đơn giao xong, không tính đơn hủy, đã trừ tiền hoàn cho khách.</p>
 
-      <TheBieuDo tieuDe="Theo ngày" truyVan={theoNgay} kyTruoc="cùng kỳ tháng trước" cao="h-60" />
+      <TheBieuDo
+        tieuDe="Theo ngày"
+        truyVan={theoNgay}
+        kyTruoc="cùng kỳ tháng trước"
+        cao="h-72"
+        noiDung={(bieuDo) => <LuoiNgay bieuDo={bieuDo} />}
+      />
       <div className="grid gap-4 xl:grid-cols-[1.5fr_1fr]">
         <TheBieuDo
           tieuDe="Theo tháng"

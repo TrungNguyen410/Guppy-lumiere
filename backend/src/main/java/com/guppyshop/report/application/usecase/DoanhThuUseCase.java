@@ -50,11 +50,14 @@ public class DoanhThuUseCase {
         this.dongHo = dongHo;
     }
 
-    /** Mỗi ngày một cột; ngày chưa tới có doanh thu null. thang null là tháng này. */
+    /**
+     * Mỗi ngày một ô, chỉ tới hôm nay: tháng đang chạy dừng ở ngày hiện tại, tháng đã qua đủ mọi ngày,
+     * tháng chưa tới không có ngày nào. thang null là tháng này.
+     */
     public BieuDoDoanhThuDto theoNgay(YearMonth thangChon) {
         YearMonth thang = thangChon == null ? YearMonth.now(dongHo) : thangChon;
         LocalDate dau = thang.atDay(1);
-        LocalDate cuoi = thang.atEndOfMonth();
+        LocalDate cuoi = min(thang.atEndOfMonth(), LocalDate.now(dongHo));
         List<DiemDoanhThuDto> diem = taoDiem(DonViThoiGian.NGAY, dau, cuoi,
                 ngay -> String.valueOf(ngay.getDayOfMonth()),
                 ngay -> tenThu(ngay.getDayOfWeek()) + ", " + ngay.format(NGAY));

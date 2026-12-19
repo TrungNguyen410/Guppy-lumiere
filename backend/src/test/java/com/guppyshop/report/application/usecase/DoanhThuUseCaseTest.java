@@ -44,20 +44,27 @@ class DoanhThuUseCaseTest {
     }
 
     @Test
-    void theoNgayDuNgayTrongThangNgayChuaToiLaNull() {
+    void theoNgayThangDangChayDungOHomNay() {
         when(repository.doanhThuTheo(DonViThoiGian.NGAY, LocalDate.of(2026, 12, 1), HOM_NAY))
                 .thenReturn(List.of(moc(LocalDate.of(2026, 12, 2), "300000", 2), moc(HOM_NAY, "100000", 1)));
 
         BieuDoDoanhThuDto ketQua = useCase.theoNgay(YearMonth.of(2026, 12));
 
-        assertThat(ketQua.diem()).hasSize(31);
+        assertThat(ketQua.diem()).hasSize(18);
         assertThat(ketQua.tieuDe()).isEqualTo("Tháng 12/2026");
         assertThat(ketQua.diem().get(0).doanhThu()).isEqualByComparingTo("0");
         assertThat(ketQua.diem().get(1).doanhThu()).isEqualByComparingTo("300000");
         assertThat(ketQua.diem().get(17).moTa()).isEqualTo("Thứ Sáu, 18/12/2026");
-        assertThat(ketQua.diem().get(18).doanhThu()).isNull();
+        assertThat(ketQua.diem().get(17).doanhThu()).isEqualByComparingTo("100000");
         assertThat(ketQua.tongDoanhThu()).isEqualByComparingTo("400000");
         assertThat(ketQua.tongSoDon()).isEqualTo(3);
+    }
+
+    @Test
+    void thangDaQuaDuMoiNgay() {
+        BieuDoDoanhThuDto ketQua = useCase.theoNgay(YearMonth.of(2026, 11));
+
+        assertThat(ketQua.diem()).hasSize(30).allSatisfy(d -> assertThat(d.doanhThu()).isNotNull());
     }
 
     @Test
@@ -77,7 +84,7 @@ class DoanhThuUseCaseTest {
     void thangTuongLaiKhongDocCsdl() {
         BieuDoDoanhThuDto ketQua = useCase.theoNgay(YearMonth.of(2027, 2));
 
-        assertThat(ketQua.diem()).hasSize(28).allSatisfy(d -> assertThat(d.doanhThu()).isNull());
+        assertThat(ketQua.diem()).isEmpty();
         assertThat(ketQua.tangTruongPhanTram()).isNull();
         verify(repository, never()).doanhThuTheo(any(), any(), any());
     }

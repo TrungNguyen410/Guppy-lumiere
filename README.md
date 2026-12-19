@@ -45,7 +45,7 @@ Dừng dự án: `docker compose down`. Xóa cả dữ liệu để về dữ li
 
 Trang quản trị nằm ở http://localhost:3000/quan-tri.
 
-- **Tổng quan** (chỉ admin): số liệu hôm nay, ba biểu đồ doanh thu theo ngày (trong tháng), theo tháng (trong năm) và theo năm (5–10 năm gần nhất), mỗi biểu đồ có bảng số liệu và so với cùng kỳ trước. Chọn tháng ở ô *Kỳ xem*; bấm một cột tháng hoặc năm để xem chi tiết kỳ đó. Doanh thu tính theo ngày đơn giao xong, không tính đơn hủy, đã trừ tiền hoàn. Thẻ *Khách thân thiết* hiện top 5 của 12 tháng gần nhất.
+- **Tổng quan** (chỉ admin): số liệu hôm nay, doanh thu theo ngày dạng lưới lịch (mỗi ngày một ô, tháng đang chạy dừng ở hôm nay), theo tháng (trong năm) và theo năm (5–10 năm gần nhất), mỗi biểu đồ có bảng số liệu và so với cùng kỳ trước. Chọn tháng ở ô *Kỳ xem*; bấm một cột tháng hoặc năm để xem chi tiết kỳ đó. Doanh thu tính theo ngày đơn giao xong, không tính đơn hủy, đã trừ tiền hoàn. Thẻ *Khách thân thiết* hiện top 5 của 12 tháng gần nhất.
 - **Đơn hàng** (nhân viên và admin): một bảng gọn, tab trạng thái có số đơn (Chờ xác nhận, Đã xác nhận, Đang đóng gói, Đang giao, Bảo hành, Hoàn tất, Đã hủy), một hàng lọc theo từ khóa, loại khách, thành phố, ngày đặt. Mỗi dòng có nút làm bước kế tiếp (Xác nhận, Đóng gói, Giao đi, Đã giao), nút đã nhận tiền chuyển khoản, nút hủy và nút xử lý bảo hành. Bấm mã đơn để xem chi tiết. Hủy đơn bắt buộc ghi lý do; khách tra cứu đơn thấy lý do này. Chỉ admin xuất được CSV (tối đa 5000 đơn mỗi lần).
 - **Khách hàng** (chỉ admin): tìm theo tên, email, SĐT; xem số đơn, chi tiêu, sổ địa chỉ, đơn gần đây. Khóa tài khoản phải ghi lý do và có hiệu lực ngay. Tab *Khách thân thiết* xếp hạng khách theo tiền đã chi trên đơn giao xong (30 ngày, 90 ngày, 12 tháng hoặc từ trước tới nay) và có nút *Tặng voucher*.
 - **Nhân viên** (chỉ admin): tạo, sửa, khóa tài khoản nhân viên.
@@ -163,5 +163,6 @@ Khi push lên `main` và mọi bước đều qua, image được đẩy lên Gi
 - **Không thấy cảnh 3D:** máy hoặc trình duyệt không hỗ trợ WebGL, web tự chuyển sang ảnh tĩnh.
 
 ## Tài liệu
+- Sơ đồ (kiến trúc, use case, ERD, lớp, trạng thái, tuần tự, hoạt động, CI/CD): `docs/so-do/README.md`
 - Kế hoạch Jira: `docs/jira/jira-plan.md`, tệp nhập: `docs/jira/jira-import.csv`
 - Đối chiếu đề bài với thiết kế: `docs/jira/doi-chieu-de-bai-thiet-ke.md`

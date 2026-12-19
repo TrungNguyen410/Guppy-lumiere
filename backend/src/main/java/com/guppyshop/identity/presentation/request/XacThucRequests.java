@@ -42,10 +42,13 @@ public final class XacThucRequests {
     @Schema(description = "Đăng nhập hoặc đăng ký bằng Google/Facebook")
     public record DangNhapMangXaHoiRequest(
             @NotNull(message = "Chưa chọn nhà cung cấp") NhaCungCapMangXaHoi nhaCungCap,
-            @Schema(description = "Google: ID token (credential); Facebook: access token")
-            @NotBlank(message = "Thiếu token đăng nhập") @Size(max = 4096, message = "Token không hợp lệ") String token) {
+            @Schema(description = "ID token Firebase nhận được sau khi đăng nhập bằng Google/Facebook")
+            @NotBlank(message = "Thiếu token đăng nhập") @Size(max = 4096, message = "Token không hợp lệ") String token,
+            @Schema(description = "Access token của Google/Facebook (Firebase trả kèm), để đọc email khi ID token không có")
+            @Size(max = 4096, message = "Mã truy cập không hợp lệ")
+            @Pattern(regexp = "[A-Za-z0-9._~+/=-]*", message = "Mã truy cập không hợp lệ") String maTruyCap) {
         public DangNhapMangXaHoiCommand sangLenh() {
-            return new DangNhapMangXaHoiCommand(nhaCungCap, token);
+            return new DangNhapMangXaHoiCommand(nhaCungCap, token, maTruyCap);
         }
     }
 }

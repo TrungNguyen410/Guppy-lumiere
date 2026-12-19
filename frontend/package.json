@@ -9,6 +9,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@firebase/app": "^0.16.2",
+    "@firebase/auth": "^1.13.6",
     "@fontsource-variable/unbounded": "^5.3.0",
     "@fontsource/be-vietnam-pro": "^5.3.0",
     "@hookform/resolvers": "^7.0.1",

@@ -17,10 +17,17 @@ export interface DangKy {
 
 export type NhaCungCapMangXaHoi = 'GOOGLE' | 'FACEBOOK'
 
-/** Mã công khai để hiện nút; null là cửa hàng chưa cấu hình. */
+/** Cấu hình web của Firebase, đều là giá trị công khai. */
+export interface CauHinhFirebase {
+  apiKey: string
+  authDomain: string
+  projectId: string
+}
+
+/** firebase null là cửa hàng chưa bật đăng nhập Google/Facebook; nhaCungCap là các nút được bật. */
 export interface CauHinhMangXaHoi {
-  googleClientId: string | null
-  facebookAppId: string | null
+  firebase: CauHinhFirebase | null
+  nhaCungCap: NhaCungCapMangXaHoi[]
 }
 
 export interface HoSo {

@@ -40,13 +40,13 @@ app:
     thoi-han-phut: 1440
   cors:
     allowed-origins: ${CORS_ORIGINS:http://localhost:3000,http://localhost:5173}
-  # Bỏ trống là tắt; nút Google/Facebook ở trang đăng nhập hiện "chưa cấu hình"
-  mang-xa-hoi:
-    google:
-      client-id: ${GOOGLE_CLIENT_ID:}
-    facebook:
-      app-id: ${FACEBOOK_APP_ID:}
-      app-secret: ${FACEBOOK_APP_SECRET:}
+  # Đăng nhập Google/Facebook qua Firebase Authentication. Bỏ trống project id hoặc API key là tắt;
+  # nút ở trang đăng nhập hiện "chưa cấu hình". auth-domain bỏ trống thì dùng <project-id>.firebaseapp.com
+  firebase:
+    project-id: ${FIREBASE_PROJECT_ID:}
+    api-key: ${FIREBASE_API_KEY:}
+    auth-domain: ${FIREBASE_AUTH_DOMAIN:}
+    nha-cung-cap: ${FIREBASE_NHA_CUNG_CAP:GOOGLE}
   # false: dùng cổng giả lập như trước; true: QR VietQR thật và tự ghi nhận tiền qua webhook SePay
   sepay:
     bat: ${SEPAY_BAT:false}

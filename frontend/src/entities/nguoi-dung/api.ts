@@ -17,9 +17,16 @@ export async function layCauHinhMangXaHoi(): Promise<CauHinhMangXaHoi> {
   return data.duLieu
 }
 
-/** Google gửi ID token (credential), Facebook gửi access token; backend tự kiểm tra với nhà cung cấp. */
-export async function dangNhapMangXaHoi(nhaCungCap: NhaCungCapMangXaHoi, token: string): Promise<PhienDangNhap> {
-  const { data } = await axiosClient.post<ApiResponse<PhienDangNhap>>('/auth/mang-xa-hoi', { nhaCungCap, token })
+/**
+ * Gửi ID token Firebase nhận sau khi đăng nhập Google/Facebook; backend tự kiểm tra chữ ký của token.
+ * maTruyCap là access token của nhà cung cấp, backend dùng để hỏi email khi ID token không có.
+ */
+export async function dangNhapMangXaHoi(
+  nhaCungCap: NhaCungCapMangXaHoi,
+  token: string,
+  maTruyCap: string | null,
+): Promise<PhienDangNhap> {
+  const { data } = await axiosClient.post<ApiResponse<PhienDangNhap>>('/auth/mang-xa-hoi', { nhaCungCap, token, maTruyCap })
   return data.duLieu
 }
 

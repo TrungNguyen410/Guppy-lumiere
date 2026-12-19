@@ -34,7 +34,7 @@ public class XacThucController {
         this.mangXaHoiUseCase = mangXaHoiUseCase;
     }
 
-    @Operation(summary = "Mã công khai để hiện nút đăng nhập Google/Facebook")
+    @Operation(summary = "Cấu hình Firebase và các nhà cung cấp đã bật để hiện nút Google/Facebook")
     @GetMapping("/mang-xa-hoi/cau-hinh")
     public ApiResponse<CauHinhMangXaHoiDto> cauHinhMangXaHoi() {
         return ApiResponse.ok(mangXaHoiUseCase.layCauHinh());
@@ -43,8 +43,12 @@ public class XacThucController {
     @Operation(summary = "Đăng nhập hoặc đăng ký bằng Google/Facebook",
             description = "Lần đầu tạo tài khoản khách hàng không mật khẩu; email trùng khách hàng sẵn có thì liên kết vào tài khoản đó")
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Thành công, trả về JWT")
-    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Token không hợp lệ, tài khoản bị khóa hoặc là tài khoản nhân sự")
-    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "422", description = "Facebook không chia sẻ email")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Thiếu token hoặc mã truy cập sai định dạng")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Cửa hàng chưa bật nhà cung cấp này, "
+            + "ID token Firebase không hợp lệ, mã truy cập không thuộc tài khoản trong token, không kết nối được Google/Facebook "
+            + "(thử lại sau), tài khoản bị khóa hoặc là tài khoản nhân sự")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "422", description = "Chưa liên kết mà không lấy được "
+            + "email (Facebook không chia sẻ, Google chưa xác minh), email đã gắn với tài khoản cùng nhà cung cấp khác hoặc email quá dài")
     @PostMapping("/mang-xa-hoi")
     public ApiResponse<PhienDangNhapDto> dangNhapMangXaHoi(@Valid @RequestBody DangNhapMangXaHoiRequest yeuCau) {
         return ApiResponse.ok("Đăng nhập thành công", mangXaHoiUseCase.dangNhap(yeuCau.sangLenh()));

@@ -3,6 +3,7 @@ package com.guppyshop.identity.application.dto;
 import com.guppyshop.identity.domain.model.NhaCungCapMangXaHoi;
 import com.guppyshop.identity.domain.model.VaiTro;
 import io.swagger.v3.oas.annotations.media.Schema;
+import java.util.List;
 
 /** Dữ liệu vào và ra của đăng ký, đăng nhập. */
 public final class XacThucDtos {
@@ -16,13 +17,18 @@ public final class XacThucDtos {
     public record DangNhapCommand(String tenDangNhap, String matKhau) {
     }
 
-    public record DangNhapMangXaHoiCommand(NhaCungCapMangXaHoi nhaCungCap, String token) {
+    /** maTruyCap: access token của Google/Facebook Firebase trả kèm, có thể null. */
+    public record DangNhapMangXaHoiCommand(NhaCungCapMangXaHoi nhaCungCap, String token, String maTruyCap) {
     }
 
-    @Schema(description = "Mã công khai để hiện nút Google/Facebook; null là cửa hàng chưa bật")
+    @Schema(description = "Cấu hình để hiện nút Google/Facebook; firebase null là cửa hàng chưa bật")
     public record CauHinhMangXaHoiDto(
-            @Schema(description = "OAuth client id của Google Identity Services") String googleClientId,
-            @Schema(description = "App id của Facebook Login") String facebookAppId) {
+            CauHinhFirebaseDto firebase,
+            @Schema(description = "Nhà cung cấp đã bật, theo thứ tự hiện nút") List<NhaCungCapMangXaHoi> nhaCungCap) {
+    }
+
+    @Schema(description = "Cấu hình web của Firebase, đều là giá trị công khai")
+    public record CauHinhFirebaseDto(String apiKey, String authDomain, String projectId) {
     }
 
     @Schema(description = "Phiên đăng nhập")

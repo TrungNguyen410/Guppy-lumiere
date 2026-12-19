@@ -1,29 +1,20 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { dangNhapMangXaHoi, layCauHinhMangXaHoi } from '@/entities/nguoi-dung/api'
 import type { NhaCungCapMangXaHoi, PhienDangNhap } from '@/entities/nguoi-dung/model'
-import { taiScript } from '@/shared/lib/taiScript'
 import { LoiThaoTac } from '@/shared/ui/TrangThaiDuLieu'
+import { taiFirebase, thongBaoLoiFirebase, type FirebaseSanSang, type KetQuaFirebase } from './dangNhapFirebase'
 
-/** Phần nhỏ của Google Identity Services và Facebook JS SDK mà trang này dùng. */
-interface GoogleId {
-  initialize(cauHinh: { client_id: string; callback: (phanHoi: { credential?: string }) => void; ux_mode?: 'popup'; context?: string }): void
-  renderButton(noi: HTMLElement, tuyChon: Record<string, unknown>): void
+function BieuTuongGoogle() {
+  return (
+    <svg viewBox="0 0 48 48" aria-hidden="true" className="h-[18px] w-[18px]">
+      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+      <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+    </svg>
+  )
 }
-interface FacebookSdk {
-  init(cauHinh: { appId: string; version: string; cookie?: boolean; xfbml?: boolean }): void
-  login(xuLy: (phanHoi: { authResponse?: { accessToken: string } | null; status?: string }) => void, tuyChon: { scope: string }): void
-}
-declare global {
-  interface Window {
-    google?: { accounts: { id: GoogleId } }
-    FB?: FacebookSdk
-  }
-}
-
-const SCRIPT_GOOGLE = 'https://accounts.google.com/gsi/client'
-const SCRIPT_FACEBOOK = 'https://connect.facebook.net/vi_VN/sdk.js'
-const PHIEN_BAN_FACEBOOK = 'v21.0'
 
 function BieuTuongFacebook() {
   return (
@@ -33,106 +24,73 @@ function BieuTuongFacebook() {
   )
 }
 
-/** Nút Google do chính Google vẽ trong iframe: không tự vẽ lại được, chỉ đặt chỗ cho nó. */
-function NutGoogle({ clientId, khiCoToken }: { clientId: string; khiCoToken: (token: string) => void }) {
-  const noiDat = useRef<HTMLDivElement>(null)
-  const [loi, setLoi] = useState(false)
-  // Giữ hàm mới nhất mà không phải khởi tạo lại Google mỗi lần component vẽ lại
-  const xuLy = useRef(khiCoToken)
-  xuLy.current = khiCoToken
-
-  useEffect(() => {
-    let huy = false
-    taiScript(SCRIPT_GOOGLE)
-      .then(() => {
-        const idGoogle = window.google?.accounts.id
-        if (huy || !idGoogle || !noiDat.current) return
-        idGoogle.initialize({
-          client_id: clientId,
-          ux_mode: 'popup',
-          context: 'signin',
-          callback: (phanHoi) => phanHoi.credential && xuLy.current(phanHoi.credential),
-        })
-        idGoogle.renderButton(noiDat.current, {
-          theme: 'filled_black',
-          size: 'large',
-          shape: 'pill',
-          text: 'continue_with',
-          locale: 'vi',
-          width: noiDat.current.clientWidth || 320,
-        })
-      })
-      .catch(() => !huy && setLoi(true))
-    return () => {
-      huy = true
-    }
-  }, [clientId])
-
-  if (loi) return <p className="text-center text-xs text-coral">Không tải được nút Google, kiểm tra kết nối mạng.</p>
-  return <div ref={noiDat} className="flex min-h-10 w-full justify-center" />
+const KIEU_NUT: Record<NhaCungCapMangXaHoi, { ten: string; bieuTuong: ReactNode; lop: string }> = {
+  // Nút tối theo hướng dẫn thương hiệu của Google: nền #131314, viền #8E918F, chữ #E3E3E3
+  GOOGLE: {
+    ten: 'Google',
+    bieuTuong: <BieuTuongGoogle />,
+    lop: 'border border-[#8E918F] bg-[#131314] text-[#E3E3E3] hover:bg-[#1f1f20]',
+  },
+  FACEBOOK: {
+    ten: 'Facebook',
+    bieuTuong: <BieuTuongFacebook />,
+    lop: 'bg-[#1877F2] text-white hover:bg-[#166fe0]',
+  },
 }
 
-function NutFacebook({ appId, dangXuLy, khiCoToken }: { appId: string; dangXuLy: boolean; khiCoToken: (token: string) => void }) {
-  const [sanSang, setSanSang] = useState(false)
-  const [loi, setLoi] = useState<string | null>(null)
-
-  useEffect(() => {
-    let huy = false
-    taiScript(SCRIPT_FACEBOOK)
-      .then(() => {
-        if (huy || !window.FB) return
-        window.FB.init({ appId, version: PHIEN_BAN_FACEBOOK, cookie: false, xfbml: false })
-        setSanSang(true)
-      })
-      .catch(() => !huy && setLoi('Không tải được Facebook, kiểm tra kết nối mạng.'))
-    return () => {
-      huy = true
-    }
-  }, [appId])
-
-  const dangNhap = () => {
-    setLoi(null)
-    window.FB?.login(
-      (phanHoi) => {
-        const token = phanHoi.authResponse?.accessToken
-        if (token) khiCoToken(token)
-        else setLoi('Bạn đã đóng cửa sổ Facebook trước khi đăng nhập xong.')
-      },
-      { scope: 'public_profile,email' },
-    )
-  }
-
-  return (
-    <div className="w-full">
-      <button
-        type="button"
-        onClick={dangNhap}
-        disabled={!sanSang || dangXuLy}
-        className="flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#1877F2] text-sm font-medium text-white transition hover:bg-[#166fe0] disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        <BieuTuongFacebook />
-        Tiếp tục với Facebook
-      </button>
-      {loi && <p className="mt-1 text-center text-xs text-coral">{loi}</p>}
-    </div>
-  )
-}
+const THU_TU: NhaCungCapMangXaHoi[] = ['GOOGLE', 'FACEBOOK']
 
 /**
- * Đăng nhập và đăng ký bằng Google/Facebook là cùng một thao tác: lần đầu backend tạo tài khoản,
- * lần sau đăng nhập vào đúng tài khoản đó. Cửa hàng chưa cấu hình thì nút hiện ở trạng thái tắt.
+ * Đăng nhập và đăng ký bằng Google/Facebook là cùng một thao tác, đi qua Firebase Authentication:
+ * Firebase mở cửa sổ đăng nhập và trả ID token, backend kiểm tra token rồi cấp JWT của cửa hàng.
+ * Lần đầu backend tạo tài khoản, lần sau đăng nhập vào đúng tài khoản đó. Chưa cấu hình thì nút ở trạng thái tắt.
  */
 export function NutMangXaHoi({ khiThanhCong }: { khiThanhCong: (phien: PhienDangNhap) => Promise<void> }) {
   const cauHinh = useQuery({ queryKey: ['cau-hinh-mang-xa-hoi'], queryFn: layCauHinhMangXaHoi, staleTime: Infinity })
-  const thaoTac = useMutation({
-    mutationFn: async ({ nhaCungCap, token }: { nhaCungCap: NhaCungCapMangXaHoi; token: string }) =>
-      khiThanhCong(await dangNhapMangXaHoi(nhaCungCap, token)),
+  const firebase = cauHinh.data?.firebase ?? null
+  const daBat = cauHinh.data?.nhaCungCap ?? []
+
+  const [sanSang, setSanSang] = useState<FirebaseSanSang | null>(null)
+  const [loiTai, setLoiTai] = useState(false)
+  const [dangMo, setDangMo] = useState<NhaCungCapMangXaHoi | null>(null)
+  const [loiFirebase, setLoiFirebase] = useState<Error | null>(null)
+
+  const guiBackend = useMutation({
+    mutationFn: async ({ nhaCungCap, ketQua }: { nhaCungCap: NhaCungCapMangXaHoi; ketQua: KetQuaFirebase }) =>
+      khiThanhCong(await dangNhapMangXaHoi(nhaCungCap, ketQua.idToken, ketQua.maTruyCap)),
   })
-  const googleId = cauHinh.data?.googleClientId
-  const facebookId = cauHinh.data?.facebookAppId
+
+  // Tải Firebase ngay khi hiện nút để lúc bấm không phải chờ tải thư viện (chờ là trình duyệt chặn cửa sổ)
+  useEffect(() => {
+    if (!firebase) return
+    let huy = false
+    setLoiTai(false)
+    taiFirebase(firebase)
+      .then((s) => !huy && setSanSang(s))
+      .catch(() => !huy && setLoiTai(true))
+    return () => {
+      huy = true
+    }
+  }, [firebase])
+
+  const bam = (nhaCungCap: NhaCungCapMangXaHoi) => {
+    if (!sanSang) return
+    setLoiFirebase(null)
+    guiBackend.reset()
+    setDangMo(nhaCungCap)
+    sanSang
+      .dangNhap(nhaCungCap)
+      .then((ketQua) => guiBackend.mutate({ nhaCungCap, ketQua }))
+      .catch((loi: unknown) => {
+        const thongBao = thongBaoLoiFirebase(loi)
+        if (thongBao) setLoiFirebase(new Error(thongBao))
+      })
+      .finally(() => setDangMo(null))
+  }
 
   if (cauHinh.isPending) return <div className="h-[92px]" aria-hidden="true" />
 
+  const ban = dangMo !== null || guiBackend.isPending
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-3 py-1 text-xs text-slate-500">
@@ -140,18 +98,25 @@ export function NutMangXaHoi({ khiThanhCong }: { khiThanhCong: (phien: PhienDang
         hoặc
         <span className="h-px flex-1 bg-white/10" />
       </div>
-      {googleId ? (
-        <NutGoogle clientId={googleId} khiCoToken={(token) => thaoTac.mutate({ nhaCungCap: 'GOOGLE', token })} />
-      ) : (
-        <NutChuaCauHinh ten="Google" />
+      {THU_TU.map((n) =>
+        firebase && daBat.includes(n) ? (
+          <button
+            key={n}
+            type="button"
+            onClick={() => bam(n)}
+            disabled={!sanSang || ban}
+            className={`flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-full text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50 ${KIEU_NUT[n].lop}`}
+          >
+            {KIEU_NUT[n].bieuTuong}
+            {dangMo === n ? 'Đang mở cửa sổ đăng nhập…' : `Tiếp tục với ${KIEU_NUT[n].ten}`}
+          </button>
+        ) : (
+          <NutChuaCauHinh key={n} ten={KIEU_NUT[n].ten} />
+        ),
       )}
-      {facebookId ? (
-        <NutFacebook appId={facebookId} dangXuLy={thaoTac.isPending} khiCoToken={(token) => thaoTac.mutate({ nhaCungCap: 'FACEBOOK', token })} />
-      ) : (
-        <NutChuaCauHinh ten="Facebook" />
-      )}
-      {thaoTac.isPending && <p className="text-center text-xs text-slate-400">Đang đăng nhập…</p>}
-      <LoiThaoTac loi={thaoTac.error} />
+      {loiTai && <p className="text-center text-xs text-coral">Không tải được Firebase, kiểm tra kết nối mạng rồi tải lại trang.</p>}
+      {guiBackend.isPending && <p className="text-center text-xs text-slate-400">Đang đăng nhập…</p>}
+      <LoiThaoTac loi={loiFirebase ?? guiBackend.error} />
     </div>
   )
 }

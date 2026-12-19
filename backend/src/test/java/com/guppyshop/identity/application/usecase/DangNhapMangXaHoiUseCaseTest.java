@@ -9,8 +9,10 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.guppyshop.common.config.JwtTokenProvider;
+import com.guppyshop.common.exception.BusinessException;
 import com.guppyshop.common.exception.XacThucThatBaiException;
 import com.guppyshop.identity.application.dto.XacThucDtos.DangNhapMangXaHoiCommand;
+import com.guppyshop.identity.domain.model.CauHinhFirebase;
 import com.guppyshop.identity.domain.model.HoSoMangXaHoi;
 import com.guppyshop.identity.domain.model.KhachHang;
 import com.guppyshop.identity.domain.model.LienKetMangXaHoi;
@@ -29,6 +31,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -42,19 +46,25 @@ class DangNhapMangXaHoiUseCaseTest {
     private JwtTokenProvider jwt;
     @Mock
     private XacMinhMangXaHoi google;
+    @Mock
+    private XacMinhMangXaHoi facebook;
+    @Mock
+    private PlatformTransactionManager boQuanLyGiaoDich;
+    private TransactionTemplate giaoDich;
 
     private DangNhapMangXaHoiUseCase useCase;
-    private final DangNhapMangXaHoiCommand lenh = new DangNhapMangXaHoiCommand(NhaCungCapMangXaHoi.GOOGLE, "id-token");
+    private final DangNhapMangXaHoiCommand lenh = new DangNhapMangXaHoiCommand(NhaCungCapMangXaHoi.GOOGLE, "id-token", null);
 
     @BeforeEach
     void setUp() {
+        giaoDich = new TransactionTemplate(boQuanLyGiaoDich);
         when(google.nhaCungCap()).thenReturn(NhaCungCapMangXaHoi.GOOGLE);
-        when(google.maCongKhai()).thenReturn(Optional.of("client-id"));
-        when(google.xacMinh("id-token")).thenReturn(
+        when(google.cauHinhCongKhai()).thenReturn(Optional.of(new CauHinhFirebase("api-key", "guppy.firebaseapp.com", "guppy")));
+        when(google.xacMinh("id-token", null)).thenReturn(
                 new HoSoMangXaHoi(NhaCungCapMangXaHoi.GOOGLE, "sub-1", "Khach@Gmail.com", "Nguyễn Khách"));
         when(jwt.taoToken(any(), any(), anyString())).thenReturn("token");
         when(nguoiDungRepository.save(any(KhachHang.class))).thenAnswer(l -> l.getArgument(0));
-        useCase = new DangNhapMangXaHoiUseCase(List.of(google), nguoiDungRepository, lienKetRepository, jwt);
+        useCase = new DangNhapMangXaHoiUseCase(List.of(google), nguoiDungRepository, lienKetRepository, jwt, giaoDich);
     }
 
     @Test
@@ -106,10 +116,48 @@ class DangNhapMangXaHoiUseCaseTest {
     }
 
     @Test
-    void cauHinhChiTraMaCongKhaiDaCo() {
+    void chuaLienKetMaKhongCoEmailThiBaoDangKyBangEmail() {
+        when(google.xacMinh("id-token", null)).thenReturn(
+                new HoSoMangXaHoi(NhaCungCapMangXaHoi.GOOGLE, "sub-1", null, "Nguyễn Khách"));
+
+        assertThatThrownBy(() -> useCase.dangNhap(lenh))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("đăng ký bằng email");
+        verify(nguoiDungRepository, never()).save(any());
+        verify(lienKetRepository, never()).save(any());
+    }
+
+    @Test
+    void daLienKetThiDangNhapDuocDuKhongCoEmail() {
+        when(google.xacMinh("id-token", null)).thenReturn(
+                new HoSoMangXaHoi(NhaCungCapMangXaHoi.GOOGLE, "sub-1", null, null));
+        when(lienKetRepository.findByNhaCungCapAndMaNgoai(NhaCungCapMangXaHoi.GOOGLE, "sub-1"))
+                .thenReturn(Optional.of(new LienKetMangXaHoi(5L, NhaCungCapMangXaHoi.GOOGLE, "sub-1")));
+        when(nguoiDungRepository.findById(5L)).thenReturn(Optional.of(new KhachHang("Khách cũ", "khach@gmail.com", null, null)));
+
+        assertThat(useCase.dangNhap(lenh).hoTen()).isEqualTo("Khách cũ");
+    }
+
+    @Test
+    void cauHinhChiLietKeNhaCungCapDaBat() {
+        when(facebook.nhaCungCap()).thenReturn(NhaCungCapMangXaHoi.FACEBOOK);
+        when(facebook.cauHinhCongKhai()).thenReturn(Optional.empty());
+        var coFacebookTat = new DangNhapMangXaHoiUseCase(List.of(facebook, google), nguoiDungRepository, lienKetRepository, jwt, giaoDich);
+
+        var cauHinh = coFacebookTat.layCauHinh();
+
+        assertThat(cauHinh.nhaCungCap()).containsExactly(NhaCungCapMangXaHoi.GOOGLE);
+        assertThat(cauHinh.firebase().projectId()).isEqualTo("guppy");
+        assertThat(cauHinh.firebase().apiKey()).isEqualTo("api-key");
+    }
+
+    @Test
+    void chuaBatNhaCungCapNaoThiKhongTraCauHinhFirebase() {
+        when(google.cauHinhCongKhai()).thenReturn(Optional.empty());
+
         var cauHinh = useCase.layCauHinh();
 
-        assertThat(cauHinh.googleClientId()).isEqualTo("client-id");
-        assertThat(cauHinh.facebookAppId()).isNull();
+        assertThat(cauHinh.firebase()).isNull();
+        assertThat(cauHinh.nhaCungCap()).isEmpty();
     }
 }

@@ -4,7 +4,7 @@ import { Check, CircleCheck, Copy, LoaderCircle, PartyPopper } from 'lucide-reac
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { traCuuDon } from '@/entities/don-hang/api'
-import type { DonHang, KetQuaApMa, ThanhToan as ThongTinThanhToan } from '@/entities/don-hang/model'
+import { CHU_KY_CHO_TIEN_MS, type DonHang, type KetQuaApMa, type ThanhToan as ThongTinThanhToan } from '@/entities/don-hang/model'
 import { useGioHang } from '@/entities/gio-hang/api'
 import { BANG_MAU_BE_CA, tenNganLuaChon } from '@/entities/san-pham/model'
 import { AnhSanPham } from '@/entities/san-pham/ui/AnhSanPham'
@@ -33,8 +33,6 @@ function CacBuoc({ buoc }: { buoc: number }) {
   )
 }
 
-const CHU_KY_KIEM_TRA_MS = 4000
-
 /**
  * SePay báo tiền về cho backend qua webhook; trang chỉ cần hỏi lại trạng thái đơn định kỳ
  * cho tới khi thấy đã thanh toán. Cổng giả lập không có QR thật nên không cần hỏi.
@@ -45,7 +43,7 @@ function useTrangThaiChuyenKhoan(don: DonHang, banDau: ThongTinThanhToan) {
     queryKey: ['thanh-toan-don', don.maDon],
     queryFn: () => traCuuDon(don.maDon, don.sdtNhan),
     enabled: tuDong,
-    refetchInterval: (q) => (q.state.data?.thanhToan?.trangThai === 'CHUA_THANH_TOAN' || !q.state.data ? CHU_KY_KIEM_TRA_MS : false),
+    refetchInterval: (q) => (q.state.data?.thanhToan?.trangThai === 'CHUA_THANH_TOAN' || !q.state.data ? CHU_KY_CHO_TIEN_MS : false),
     refetchIntervalInBackground: true,
   })
   return { tuDong, daNhanTien: truyVan.data?.thanhToan?.trangThai === 'DA_THANH_TOAN' }
@@ -58,9 +56,9 @@ function KhoiChuyenKhoan({ don, chuyenKhoan }: { don: DonHang; chuyenKhoan: Thon
       <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="mt-4 flex items-center gap-3 rounded-2xl border border-kelp/40 bg-kelp/10 p-4 text-left text-sm">
         <CircleCheck className="h-8 w-8 shrink-0 text-kelp" />
         <span>
-          <b className="text-kelp">Đã nhận {formatTien(chuyenKhoan.soTien)}.</b>
+          <b className="text-kelp">Thanh toán thành công!</b>
           <br />
-          <span className="text-slate-400">Đơn của bạn đã được thanh toán, cửa hàng sẽ chuẩn bị cá ngay.</span>
+          <span className="text-slate-400">Đã nhận {formatTien(chuyenKhoan.soTien)}, cửa hàng sẽ chuẩn bị cá ngay.</span>
         </span>
       </motion.div>
     )

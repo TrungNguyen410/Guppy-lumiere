@@ -77,11 +77,15 @@ API key web của Firebase là giá trị công khai (vốn nằm trong mã tran
 SePay theo dõi tài khoản ngân hàng của cửa hàng và gọi webhook mỗi khi có tiền vào. Khách đặt đơn chuyển khoản sẽ thấy mã VietQR thật đã điền sẵn số tiền và nội dung là mã đơn; tiền về thì đơn tự chuyển sang *Đã thanh toán*, hộp đặt hàng thành công tự cập nhật.
 
 1. Đăng ký my.sepay.vn, liên kết tài khoản ngân hàng nhận tiền.
-2. Trong SePay tạo WebHook: URL `https://<địa-chỉ-công-khai>/api/thanh-toan/sepay/webhook`, sự kiện *Có tiền vào*, kiểu xác thực *API Key*, tự đặt một khóa.
+2. Trong SePay vào *Tích hợp → Webhooks → Thêm webhook*: URL `https://<địa-chỉ-công-khai>/api/thanh-toan/sepay/webhook`, sự kiện *Tiền vào*, Content-Type `application/json`, tắt *Bỏ qua giao dịch không có mã* (hệ thống tự tìm mã đơn), xác thực *API Key*, tự đặt một khóa.
 3. Điền vào `.env`: `SEPAY_BAT=true`, `SEPAY_API_KEY` (đúng khóa ở bước 2), `SEPAY_NGAN_HANG` (tên ngân hàng theo VietQR, ví dụ `MBBank`, `Vietcombank`), `SEPAY_SO_TAI_KHOAN`, `SEPAY_CHU_TAI_KHOAN`. Bật mà thiếu giá trị nào thì backend dừng ngay khi khởi động và báo thiếu gì.
 4. Chạy lại `docker compose up -d backend`.
 
-Máy cá nhân không có địa chỉ công khai: mở đường hầm tới cổng 3000, ví dụ `cloudflared tunnel --url http://localhost:3000` hoặc `ngrok http 3000`, rồi dùng địa chỉ HTTPS được cấp ở bước 2.
+Máy cá nhân không có địa chỉ công khai thì mở đường hầm ngrok, có sẵn trong `docker-compose.yml`:
+
+1. Đăng ký ngrok (miễn phí), chép mã ở dashboard.ngrok.com → *Your Authtoken* vào `NGROK_AUTHTOKEN` trong `.env`, đặt `COMPOSE_PROFILES=ngrok`.
+2. `docker compose up -d --build`, rồi mở http://localhost:4040 để lấy địa chỉ `https://….ngrok-free.app` (hoặc `.dev`). Mỗi tài khoản miễn phí có một địa chỉ cố định nên chỉ phải khai webhook một lần. Trang này cũng hiện từng lần SePay gọi tới.
+3. Thử xong thì `docker compose stop ngrok`: khi đường hầm mở, ai có địa chỉ cũng vào được web, kể cả bằng tài khoản demo ở trên.
 
 Thử webhook không cần chuyển tiền thật (PowerShell, thay mã đơn và số tiền của một đơn chuyển khoản đang chờ):
 ```powershell

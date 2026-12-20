@@ -69,5 +69,21 @@ services:
       mysql:
         condition: service_healthy
 
+  # Đường hầm công khai để SePay gọi được webhook vào máy cá nhân. Chỉ chạy khi .env có COMPOSE_PROFILES=ngrok;
+  # bật bằng .env chứ không gõ --profile để "docker compose down" cũng gỡ được container này.
+  # Không tự khởi động lại cùng Docker: web chỉ ra internet khi chủ động chạy "docker compose up".
+  ngrok:
+    image: ngrok/ngrok:3-alpine
+    profiles: ["ngrok"]
+    restart: "no"
+    command: ["http", "frontend:80", "--log=stdout"]
+    environment:
+      NGROK_AUTHTOKEN: ${NGROK_AUTHTOKEN:-}
+    ports:
+      # Trang xem các yêu cầu đi qua đường hầm, chỉ mở cho máy này
+      - "127.0.0.1:4040:4040"
+    depends_on:
+      - frontend
+
 volumes:
   mysql_data:

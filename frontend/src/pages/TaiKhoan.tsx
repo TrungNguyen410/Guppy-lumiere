@@ -4,7 +4,8 @@ import { Check, Copy, KeyRound, LogOut, MapPin, MessageSquareText, Package, Penc
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { layBaoHanhCuaToi, layLichSuDon } from '@/entities/don-hang/api'
-import { TEN_HINH_THUC_BAO_HANH } from '@/entities/don-hang/model'
+import { dangChoTienVe, TEN_HINH_THUC_BAO_HANH } from '@/entities/don-hang/model'
+import { NhanThanhToan } from '@/entities/don-hang/ui/NhanThanhToan'
 import { NhanTrangThai } from '@/entities/don-hang/ui/NhanTrangThai'
 import { capNhatHoSo, layHoSo, laySoDiaChi, layTongQuanKhachHang, layVoucherCuaToi, suaDiaChi, themDiaChi, xoaDiaChi } from '@/entities/nguoi-dung/api'
 import { diaChiDayDu, laNhanSu, THANH_PHO_GIAO, type DiaChi, type LuuDiaChi, type TinhTrangVoucher } from '@/entities/nguoi-dung/model'
@@ -275,9 +276,18 @@ function TabDiaChi() {
   )
 }
 
+/** Danh sách nặng hơn một đơn nên hỏi lại thưa hơn trang tra cứu. */
+const CHU_KY_DANH_SACH_MS = 10_000
+
 function TabDonHang() {
   const queryClient = useQueryClient()
-  const don = useQuery({ queryKey: ['lich-su-don'], queryFn: layLichSuDon })
+  const don = useQuery({
+    queryKey: ['lich-su-don'],
+    queryFn: layLichSuDon,
+    // Vừa trả tiền xong mở trang này phải thấy ngay, không dùng bản nhớ tạm 30 giây trước
+    refetchOnMount: 'always',
+    refetchInterval: (q) => (q.state.data?.noiDung.some(dangChoTienVe) ? CHU_KY_DANH_SACH_MS : false),
+  })
   const [danhGia, setDanhGia] = useState<MucDanhGia | null>(null)
   const [maBaoHanh, setMaBaoHanh] = useState<string | null>(null)
   if (don.isPending) return <DangTai />
@@ -324,6 +334,7 @@ function TabDonHang() {
           </ul>
           <div className="flex flex-wrap items-center gap-3 md:justify-end">
             <span className="font-semibold tabular-nums">{formatTien(d.tongTien)}</span>
+            <NhanThanhToan don={d} />
             <NhanTrangThai trangThai={d.trangThai} />
             {d.conHanBaoHanh && (
               <Button kieu="vien" coNut="nho" onClick={() => setMaBaoHanh(d.maDon)}>

@@ -144,3 +144,12 @@ export const THONG_TIN_THANH_TOAN: Record<TrangThaiThanhToan, string> = {
   DA_THANH_TOAN: 'Đã thanh toán',
   DA_HOAN_TIEN: 'Đã hoàn tiền',
 }
+
+/** Nhịp hỏi lại trạng thái đơn khi đang đợi ngân hàng báo tiền về qua SePay. */
+export const CHU_KY_CHO_TIEN_MS = 4000
+
+/** Đơn chuyển khoản còn đợi tiền và có cổng tự động (có QR thật) báo về; cổng giả lập thì hỏi lại cũng vô ích. */
+export function dangChoTienVe(don: DonHang): boolean {
+  const tt = don.thanhToan
+  return tt?.phuongThuc === 'CHUYEN_KHOAN' && tt.trangThai === 'CHUA_THANH_TOAN' && Boolean(tt.duongDanQr) && don.trangThai !== 'DA_HUY'
+}

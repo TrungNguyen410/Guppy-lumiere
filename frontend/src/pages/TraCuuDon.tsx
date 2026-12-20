@@ -1,10 +1,11 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
-import { Ban, CreditCard, Landmark, MapPin, Phone, SearchX, Video } from 'lucide-react'
+import { Ban, CircleCheck, CreditCard, Landmark, MapPin, Phone, SearchX, Video } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { khachHuyDon, traCuuDon } from '@/entities/don-hang/api'
-import { THONG_TIN_THANH_TOAN, type DonHang } from '@/entities/don-hang/model'
+import { CHU_KY_CHO_TIEN_MS, dangChoTienVe, THONG_TIN_THANH_TOAN, type DonHang } from '@/entities/don-hang/model'
+import { NhanThanhToan } from '@/entities/don-hang/ui/NhanThanhToan'
 import { NhanTrangThai } from '@/entities/don-hang/ui/NhanTrangThai'
 import { usePhienStore } from '@/entities/nguoi-dung/phien'
 import { tenLuaChon } from '@/entities/san-pham/model'
@@ -31,6 +32,7 @@ function KetQuaDon({ don, sdt, lamMoi }: { don: DonHang; sdt: string; lamMoi: ()
   const thanhToan = don.thanhToan
   const lyDoHuy = don.trangThai === 'DA_HUY' ? [...don.lichSu].reverse().find((l) => l.trangThai === 'DA_HUY')?.ghiChu : null
   const choChuyenKhoan = thanhToan?.phuongThuc === 'CHUYEN_KHOAN' && thanhToan.trangThai === 'CHUA_THANH_TOAN' && don.trangThai !== 'DA_HUY'
+  const daChuyenKhoan = thanhToan?.phuongThuc === 'CHUYEN_KHOAN' && thanhToan.trangThai === 'DA_THANH_TOAN'
   return (
     <motion.article key={don.maDon} initial={{ opacity: 0, y: 30, rotateX: -10 }} animate={{ opacity: 1, y: 0, rotateX: 0 }} className="glass rounded-[32px] p-6 md:p-8" style={{ transformPerspective: 1200 }}>
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -41,7 +43,10 @@ function KetQuaDon({ don, sdt, lamMoi }: { don: DonHang; sdt: string; lamMoi: ()
             Đặt lúc {formatNgayGio(don.taoLuc)} · {don.khachVangLai ? 'Khách vãng lai' : 'Thành viên'}
           </p>
         </div>
-        <NhanTrangThai trangThai={don.trangThai} />
+        <div className="flex flex-wrap gap-2">
+          <NhanThanhToan don={don} />
+          <NhanTrangThai trangThai={don.trangThai} />
+        </div>
       </div>
       <ThanhTrangThaiDon don={don} />
       <div className="mt-10 grid gap-6 md:grid-cols-[1fr_280px]">
@@ -89,6 +94,15 @@ function KetQuaDon({ don, sdt, lamMoi }: { don: DonHang; sdt: string; lamMoi: ()
           {Boolean(thanhToan?.soTienHoan) && (
             <p className="rounded-2xl bg-kelp/10 p-3 text-xs text-kelp">Đã hoàn {formatTien(thanhToan!.soTienHoan!)} cho khách</p>
           )}
+          {daChuyenKhoan && (
+            <p className="flex gap-2 rounded-2xl border border-kelp/40 bg-kelp/10 p-3 text-xs text-slate-300">
+              <CircleCheck className="h-5 w-5 shrink-0 text-kelp" />
+              <span>
+                <b className="text-kelp">Thanh toán thành công.</b> Đã nhận {formatTien(thanhToan.soTien)}
+                {thanhToan.daTraLuc && ` lúc ${formatNgayGio(thanhToan.daTraLuc)}`}.
+              </span>
+            </p>
+          )}
           {choChuyenKhoan && (
             <div className="flex gap-3 rounded-2xl bg-aqua/5 p-3 text-xs">
               {thanhToan.duongDanQr ? (
@@ -133,7 +147,12 @@ export function TraCuuDon() {
   const [thamSo, setThamSo] = useSearchParams()
   const maDon = thamSo.get('maDon') ?? MA_MAU
   const sdt = thamSo.get('sdt') ?? SDT_MAU
-  const don = useQuery({ queryKey: ['tra-cuu', maDon, sdt], queryFn: () => traCuuDon(maDon, sdt), retry: false })
+  const don = useQuery({
+    queryKey: ['tra-cuu', maDon, sdt],
+    queryFn: () => traCuuDon(maDon, sdt),
+    retry: false,
+    refetchInterval: (q) => (q.state.data && dangChoTienVe(q.state.data) ? CHU_KY_CHO_TIEN_MS : false),
+  })
   const khongThay = don.error instanceof LoiApi && don.error.maTrangThai === 404
   return (
     <>
@@ -146,7 +165,7 @@ export function TraCuuDon() {
         }
         moTa="Nhập mã đơn và số điện thoại đã dùng khi đặt hàng. Không cần đăng nhập."
       >
-        <FormTraCuu key={`${maDon}-${sdt}`} maBanDau={maDon} sdtBanDau={sdt} dangTim={don.isFetching} khiTim={(ma, so) => setThamSo({ maDon: ma, sdt: so })} />
+        <FormTraCuu key={`${maDon}-${sdt}`} maBanDau={maDon} sdtBanDau={sdt} dangTim={don.isLoading} khiTim={(ma, so) => setThamSo({ maDon: ma, sdt: so })} />
         <p className="mt-3 text-xs text-slate-500">Thử dữ liệu mẫu: GP24110927 / 0912345678 · GP24110899 / 0944777999</p>
       </DauTrang>
       <div className="mx-auto max-w-5xl px-6">

@@ -1,4 +1,6 @@
 server:
+  # Đọc X-Forwarded-* do Nginx gửi để biết địa chỉ thật khách đang mở (cần khi vào web qua đường hầm HTTPS)
+  forward-headers-strategy: native
   port: 8080
 
 spring:
